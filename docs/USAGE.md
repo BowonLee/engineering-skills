@@ -1,6 +1,6 @@
 # Bakeflow Usage
 
-English | [한국어](USAGE.ko.md)
+[Documentation map](README.md) | English | [한국어](USAGE.ko.md)
 
 This guide explains how to use the `bakeflow` CLI in this repository and how to apply the shared skills to another project.
 

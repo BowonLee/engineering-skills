@@ -15,7 +15,7 @@ Bakeflow는 언어와 제품 방향이 서로 다른 프로젝트에서도 반�
 - Codex와 Claude Code가 읽을 수 있는 프로젝트 로컬 산출물을 생성합니다.
 - `bakeflow doctor`로 설정이 정상인지 검증합니다.
 
-자세한 사용법은 [docs/USAGE.ko.md](docs/USAGE.ko.md)를 보세요. 기본 스킬 설명은 [docs/SKILLS.ko.md](docs/SKILLS.ko.md)에 있습니다. 영어 문서는 [docs/USAGE.md](docs/USAGE.md)에 있습니다.
+문서 전체 구조는 [docs/README.ko.md](docs/README.ko.md)를 보세요. 자세한 사용법은 [docs/USAGE.ko.md](docs/USAGE.ko.md)에, 기본 스킬 설명은 [docs/SKILLS.ko.md](docs/SKILLS.ko.md)에 있습니다. 영어 문서는 [docs/README.md](docs/README.md)와 [docs/USAGE.md](docs/USAGE.md)에 있습니다.
 
 ## 빠른 시작
 
@@ -112,8 +112,8 @@ npm 패키지에는 다음이 포함됩니다.
 - CLI 소스: `src/`
 - 기본 스킬: `skills/`
 - 스키마: `schemas/`
-- 영어 문서: `README.md`, `docs/USAGE.md`
-- 한글 문서: `README.ko.md`, `docs/USAGE.ko.md`
+- 영어 문서: `README.md`, `docs/README.md`, `docs/USAGE.md`
+- 한글 문서: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
 - 설계 문서: `engineering-skills-architecture.md`
 
 ## 개발

@@ -8,7 +8,7 @@ Bakeflow is a manifest-driven CLI for managing shared engineering direction acro
 
 "Consistent" does not mean "identical." Bakeflow provides abstract shared skill structure; each adopting project applies and evolves those skills against its own architecture, ADRs, design system, and feature specs.
 
-For practical setup and day-to-day usage, read [docs/USAGE.md](docs/USAGE.md). Korean usage documentation is available at [docs/USAGE.ko.md](docs/USAGE.ko.md).
+For the documentation map, read [docs/README.md](docs/README.md). For practical setup and day-to-day usage, read [docs/USAGE.md](docs/USAGE.md). Korean documentation is available at [README.ko.md](README.ko.md), [docs/README.ko.md](docs/README.ko.md), [docs/USAGE.ko.md](docs/USAGE.ko.md), and [docs/SKILLS.ko.md](docs/SKILLS.ko.md).
 
 ## Quick Start
 
@@ -215,8 +215,8 @@ The npm package includes:
 - CLI source under `src/`
 - built-in engineering skills under `skills/`
 - JSON schemas under `schemas/`
-- English documentation: `README.md`, `docs/USAGE.md`
-- Korean documentation: `README.ko.md`, `docs/USAGE.ko.md`
+- English documentation: `README.md`, `docs/README.md`, `docs/USAGE.md`
+- Korean documentation: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
 - architecture note: `engineering-skills-architecture.md`
 
 Use another project root:

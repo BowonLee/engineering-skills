@@ -420,6 +420,8 @@ test('CLI supports doctor', async () => {
 test('usage documentation is included in the project', async () => {
   const readme = await fs.readFile(path.join(root, 'README.md'), 'utf8');
   const readmeKo = await fs.readFile(path.join(root, 'README.ko.md'), 'utf8');
+  const docsReadme = await fs.readFile(path.join(root, 'docs', 'README.md'), 'utf8');
+  const docsReadmeKo = await fs.readFile(path.join(root, 'docs', 'README.ko.md'), 'utf8');
   const usage = await fs.readFile(path.join(root, 'docs', 'USAGE.md'), 'utf8');
   const usageKo = await fs.readFile(path.join(root, 'docs', 'USAGE.ko.md'), 'utf8');
   const skillsKo = await fs.readFile(path.join(root, 'docs', 'SKILLS.ko.md'), 'utf8');
@@ -428,11 +430,21 @@ test('usage documentation is included in the project', async () => {
 
   assert.match(readme, /docs\/USAGE\.md/);
   assert.match(readme, /README\.ko\.md/);
+  assert.match(readme, /docs\/README\.md/);
   assert.match(readme, /npm install -g @bakerleebb\/bakeflow/);
   assert.match(readmeKo, /Bakeflow는/);
   assert.match(readmeKo, /균일함/);
+  assert.match(readmeKo, /docs\/README\.ko\.md/);
   assert.match(readmeKo, /docs\/USAGE\.ko\.md/);
   assert.match(readmeKo, /docs\/SKILLS\.ko\.md/);
+  assert.match(docsReadme, /Bakeflow Documentation Map/);
+  assert.match(docsReadme, /Package Documentation/);
+  assert.match(docsReadme, /Adopting Project Context/);
+  assert.match(docsReadme, /docs\/architecture/);
+  assert.match(docsReadmeKo, /Bakeflow 문서 지도/);
+  assert.match(docsReadmeKo, /패키지 설명 문서/);
+  assert.match(docsReadmeKo, /도입 프로젝트 컨텍스트 디렉토리/);
+  assert.match(docsReadmeKo, /docs\/architecture/);
   assert.match(usage, /bakeflow init --discover/);
   assert.match(usage, /bakeflow setup --codex/);
   assert.match(usage, /bakeflow setup --claude/);
@@ -453,8 +465,10 @@ test('usage documentation is included in the project', async () => {
   assert.match(usageKo, /npx 한 줄 설정/);
   assert.match(usageKo, /Claude Code용/);
   assert.match(usageKo, /문서와 구현의 일치성/);
+  assert.match(usageKo, /README\.ko\.md/);
   assert.match(usageKo, /SKILLS\.ko\.md/);
   assert.match(skillsKo, /Bakeflow 기본 스킬 문서/);
+  assert.match(skillsKo, /README\.ko\.md/);
   assert.match(skillsKo, /feature-design/);
   assert.match(skillsKo, /architecture-design/);
   assert.match(skillsKo, /adr-authoring/);
@@ -474,5 +488,6 @@ test('usage documentation is included in the project', async () => {
   assert.equal(packageJson.name, '@bakerleebb/bakeflow');
   assert.equal(packageJson.bin.bakeflow, 'src/cli.js');
   assert.equal(packageJson.files.includes('README.ko.md'), true);
+  assert.equal(packageJson.files.includes('docs/'), true);
   assert.equal(packageJson.publishConfig.access, 'public');
 });

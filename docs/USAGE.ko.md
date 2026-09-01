@@ -1,6 +1,6 @@
 # Bakeflow 사용법
 
-[English](USAGE.md) | 한국어
+[문서 지도](README.ko.md) | [English](USAGE.md) | 한국어
 
 Bakeflow는 프로젝트의 엔지니어링 스킬과 컨텍스트 문서를 에이전트별 형식으로 준비하는 CLI입니다.
 
