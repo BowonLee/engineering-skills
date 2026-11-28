@@ -35,7 +35,7 @@ export async function discoverProject(projectRoot) {
   const architecturePath = await firstExisting(projectRoot, ['docs/architecture', 'documentation/architecture']);
   const adrPath = await firstExisting(projectRoot, ['docs/adr', 'docs/adrs', 'documentation/adr']);
   const designSystemPath = await firstExisting(projectRoot, ['docs/design-system', 'docs/design_system', 'documentation/design-system']);
-  const specsPath = await firstExisting(projectRoot, ['docs/specs', 'docs/specifications', 'documentation/specs']);
+  const specsPath = await firstExisting(projectRoot, ['docs/feature', 'docs/specs', 'docs/specifications', 'documentation/specs']);
   const skillNames = await listDirectoryNames(projectRoot, 'skills');
 
   const observed = [];

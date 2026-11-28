@@ -76,6 +76,9 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     '## Project Context',
     '',
     formatContextSection(projectRoot, manifest.context),
+    ...(await pathExists(path.join(projectRoot, 'docs', 'document-guide.md'))
+      ? ['', 'For documentation work, start with docs/README.md and docs/document-guide.md.']
+      : []),
     '',
     '## Adapter',
     '',
