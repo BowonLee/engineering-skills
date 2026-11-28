@@ -156,7 +156,7 @@ test('setup bootstraps an empty project for npx-style usage', async () => {
   await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.0', 'SKILL.md'));
   await fs.access(path.join(tmp, '.engineering', 'generated', 'context.md'));
   await fs.access(path.join(tmp, '.codex', 'skills', 'code-review', 'skill.yaml'));
-  assert.deepEqual((await fs.readdir(path.join(tmp, 'docs'))).sort(), ['README.md', 'document-guide.md', 'templates']);
+  assert.deepEqual((await fs.readdir(path.join(tmp, 'docs'))).sort(), ['README.md', 'development-workflow.md', 'document-guide.md', 'templates']);
   assert.match(await fs.readFile(path.join(tmp, 'docs', 'templates', 'feature-spec.md'), 'utf8'), /6\. 변경·실패·재시도·초기화/);
   assert.match(await fs.readFile(path.join(tmp, '.engineering', 'generated', 'context.md'), 'utf8'), /docs\/document-guide\.md/);
 });
@@ -166,7 +166,12 @@ test('setup fills missing documentation while preserving an existing project man
   t.after(() => fs.rm(tmp, { recursive: true, force: true }));
   await fs.mkdir(path.join(tmp, 'docs', 'feature'), { recursive: true });
   await fs.writeFile(path.join(tmp, 'docs', 'README.md'), '# Existing documentation');
+  await fs.writeFile(path.join(tmp, 'AGENTS.md'), '# Project rules');
   await setupProject(tmp);
+  await setupProject(tmp);
+  const rules = await fs.readFile(path.join(tmp, 'AGENTS.md'), 'utf8');
+  assert.ok(rules.startsWith('# Project rules'));
+  assert.equal(rules.split('docs/development-workflow.md').length, 2);
   const manifestPath = path.join(tmp, 'engineering.yaml');
   const before = await fs.readFile(manifestPath, 'utf8');
   assert.match(before, /specs: \.\/docs\/feature/);
@@ -177,6 +182,7 @@ test('setup fills missing documentation while preserving an existing project man
   assert.equal(await fs.readFile(manifestPath, 'utf8'), before);
   assert.equal(await fs.readFile(path.join(tmp, 'docs', 'README.md'), 'utf8'), '# Existing documentation');
   assert.match(await fs.readFile(path.join(tmp, '.engineering', 'generated', 'claude-context.md'), 'utf8'), /docs\/document-guide\.md/);
+  assert.match(await fs.readFile(path.join(tmp, '.engineering', 'generated', 'claude-context.md'), 'utf8'), /docs\/development-workflow\.md/);
 });
 
 test('setup can bootstrap Claude Code project skills', async () => {
