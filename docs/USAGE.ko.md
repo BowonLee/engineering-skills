@@ -46,7 +46,9 @@ npx --yes @bakerleebb/bakeflow setup all
 - `engineering.yaml`이 없으면 생성
 - `.engineering/registry`에 기본 스킬 복사
 - `.engineering/cache`를 프로젝트 로컬 캐시로 사용
-- `docs/architecture`, `docs/adr`, `docs/design-system`, `docs/specs` 생성
+- `docs/README.md`, `docs/document-guide.md`, `docs/templates/` 아래에 재사용할 Markdown 양식 설치
+- 기존 프로젝트에서 setup을 다시 실행해도 같은 경로의 문서 및 기존 매니페스트 보존
+- 작성 가이드에 따라 소스와 기존 문서를 확인한 뒤 실제 공통 책임과 기능에 맞춰 `docs/core/`, `docs/feature/` 등 필요한 영역 구성
 - 스킬 동기화
 - Codex 또는 Claude Code용 산출물 생성
 - `bakeflow doctor` 실행
@@ -125,7 +127,7 @@ architecture-drift-review       아키텍처 drift 검토
 spec-to-implementation-review   스펙, 테스트, 구현의 일치성
 ```
 
-프로젝트별로 다른 세부 규칙은 `docs/architecture`, `docs/adr`, `docs/design-system`, `docs/specs`에 기록합니다. 여러 프로젝트에서 반복 검증된 규칙만 공통 스킬로 승격하는 것이 권장 흐름입니다.
+프로젝트별 세부 규칙은 설치된 `docs/document-guide.md`를 기준으로 실제 책임에 맞는 문서에 기록합니다. 여러 프로젝트에서 반복 검증된 규칙만 공통 스킬로 승격하는 것이 권장 흐름입니다.
 
 각 스킬의 목적, 실행 흐름, 피해야 할 패턴은 [기본 스킬 문서](SKILLS.ko.md)에 정리되어 있습니다.
 
