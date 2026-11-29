@@ -22,6 +22,8 @@ engineering.yaml
 
 Bakeflow is meant to keep engineering review structure consistent without forcing every project to be identical. Shared skills provide the reusable abstraction; project docs and local skills carry project-specific detail.
 
+Always confirm the target project root before applying Bakeflow output. A project with no `engineering.yaml` or generated context is not configured for Bakeflow; report that state and use local evidence instead of inheriting a sibling project's setup.
+
 The CLI cache defaults to the current project's `.engineering/cache`:
 
 ```text
@@ -81,6 +83,8 @@ Verify the package before setup:
 npm view @bakerleebb/bakeflow version
 npx --yes @bakerleebb/bakeflow --help
 ```
+
+This checkout currently keeps the CLI package at `0.1.8` and the bundled skills at `0.1.1`. Until published, `npx --yes @bakerleebb/bakeflow ...` uses the npm package, not unpublished local checkout changes.
 
 The generated project files are:
 
@@ -179,6 +183,8 @@ npm run pack:check
 
 ## Bundled Skills
 
+Bundled skill metadata is versioned independently from the CLI package. The current bundled skill set is `0.1.1`.
+
 ```text
 feature-design                 implementation-ready feature design
 architecture-design            system, module, and feature architecture design
@@ -193,6 +199,8 @@ spec-to-implementation-review   spec, test, and implementation alignment
 ```
 
 Project-specific rules should live first in the adopting project's context docs or local skills. Promote only repeated, generalized rules back into shared skills.
+
+Installing or reading a skill is not evidence that it was invoked for a past task. Treat runtime-observed invocation, agent self-report, changed files, and generated context as different evidence levels.
 
 ## Published Package Check
 
@@ -214,21 +222,25 @@ version: 1
 
 registry:
   type: local
-  path: /Users/ibowon/workspace/engineering-skills
+  path: /absolute/path/to/engineering-skills
 
 skills:
-  feature-design: 0.1.0
-  architecture-design: 0.1.0
-  adr-authoring: 0.1.0
-  system-diagram: 0.1.0
-  implementation-guidelines: 0.1.0
-  clean-architecture-docs: 0.1.0
-  code-review: 0.1.0
+  feature-design: 0.1.1
+  architecture-design: 0.1.1
+  adr-authoring: 0.1.1
+  system-diagram: 0.1.1
+  implementation-guidelines: 0.1.1
+  clean-architecture-docs: 0.1.1
+  code-review: 0.1.1
+  documentation-consistency: 0.1.1
+  architecture-drift-review: 0.1.1
+  spec-to-implementation-review: 0.1.1
 
 context:
   architecture: ./docs/architecture
   adr: ./docs/adr
   design_system: ./docs/design-system
+  specs: ./docs/specs
 ```
 
 From this repository, run against the target project:
@@ -243,14 +255,14 @@ npm run bakeflow -- --project /path/to/project prepare codex --install-skills
 npm run bakeflow -- --project /path/to/project doctor
 ```
 
-Or run the CLI file directly from the target project:
+Or run the CLI file directly from the target project. Replace `/absolute/path/to/engineering-skills` with the real checkout path:
 
 ```bash
-node /Users/ibowon/workspace/engineering-skills/src/cli.js init --discover
-node /Users/ibowon/workspace/engineering-skills/src/cli.js sync
-node /Users/ibowon/workspace/engineering-skills/src/cli.js prepare codex
-node /Users/ibowon/workspace/engineering-skills/src/cli.js prepare codex --install-skills
-node /Users/ibowon/workspace/engineering-skills/src/cli.js doctor
+node /absolute/path/to/engineering-skills/src/cli.js init --discover
+node /absolute/path/to/engineering-skills/src/cli.js sync
+node /absolute/path/to/engineering-skills/src/cli.js prepare codex
+node /absolute/path/to/engineering-skills/src/cli.js prepare codex --install-skills
+node /absolute/path/to/engineering-skills/src/cli.js doctor
 ```
 
 ## Codex Workflow
@@ -282,6 +294,37 @@ Codex should use:
 - `.engineering/generated/skills/<skill>/SKILL.md` for shared engineering rules
 - `.codex/skills/<skill>/SKILL.md` when `--install-skills` was used
 - the project context paths declared in `engineering.yaml`
+
+Skill selection is task-driven. Not every task should run all bundled skills: small parameter or copy changes may only need implementation and targeted consistency checks, while material storage, communication, ownership, UI, or build-boundary changes usually need broader docs, ADR, drift, and verification review.
+
+For completion reports, separate implementation, documentation, and validation. For each impacted document, state whether it was updated, retained with a reason, marked historical, or left unresolved. Keep device, simulator, and external-service validation separate; a passing build does not prove physical-device or service behavior. Bakeflow does not currently add telemetry, semantic adequacy scoring, or automatic proof that headings imply meaningful coverage.
+
+## Updating Existing Projects to Local Skill Changes
+
+`bakeflow setup` preserves an existing `engineering.yaml` and project-local `.engineering/registry`; rerunning setup does not upgrade copied skill source or discard project-specific changes.
+
+To test this checkout's local bundled skills from another project before npm publication:
+
+1. Review any project-local edits under `.engineering/registry/skills`.
+2. Point that project's `engineering.yaml` at the real checkout root.
+3. Pin only the skills you want to update to `0.1.1`.
+4. Run `bakeflow sync`.
+5. Run `bakeflow prepare codex --install-skills` or `bakeflow prepare claude`.
+
+Example:
+
+```yaml
+registry:
+  type: local
+  path: /absolute/path/to/engineering-skills
+
+skills:
+  implementation-guidelines: 0.1.1
+  documentation-consistency: 0.1.1
+  architecture-drift-review: 0.1.1
+```
+
+Do not delete project-specific skills or config just to receive shared updates. A manifest has one registry root; if custom declared skills do not exist in this checkout, keep the project registry and copy or merge only the wanted shared skill folders and `skill.yaml` metadata there.
 
 ## Command Reference
 

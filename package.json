@@ -1,6 +1,6 @@
 {
   "name": "@bakerleebb/bakeflow",
-  "version": "0.1.6",
+  "version": "0.1.8",
   "description": "Reusable engineering skills for consistent architecture, documentation, review, and agent context across projects.",
   "type": "module",
   "license": "MIT",
@@ -39,7 +39,8 @@
     "skills/",
     "src/",
     "engineering-skills-architecture.md",
-    "engineering.yaml"
+    "engineering.yaml",
+    "!docs/feedback260925.md"
   ],
   "publishConfig": {
     "access": "public"

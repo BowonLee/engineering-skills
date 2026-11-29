@@ -37,6 +37,8 @@ npm view @bakerleebb/bakeflow version
 npx --yes @bakerleebb/bakeflow --help
 ```
 
+The current local checkout declares CLI package `0.1.8` and bundled skills `0.1.1`. Until those local changes are published, `npx --yes @bakerleebb/bakeflow ...` uses the published package, not this checkout's unpublished skill files.
+
 ## Current Scope
 
 Implemented:
@@ -118,13 +120,16 @@ registry:
   path: .
 
 skills:
-  feature-design: 0.1.0
-  architecture-design: 0.1.0
-  adr-authoring: 0.1.0
-  system-diagram: 0.1.0
-  implementation-guidelines: 0.1.0
-  clean-architecture-docs: 0.1.0
-  code-review: 0.1.0
+  feature-design: 0.1.1
+  architecture-design: 0.1.1
+  adr-authoring: 0.1.1
+  system-diagram: 0.1.1
+  implementation-guidelines: 0.1.1
+  clean-architecture-docs: 0.1.1
+  code-review: 0.1.1
+  documentation-consistency: 0.1.1
+  architecture-drift-review: 0.1.1
+  spec-to-implementation-review: 0.1.1
 
 context:
   architecture: ./docs/architecture
@@ -157,6 +162,20 @@ Adopting projects receive a project-local registry under `.engineering/registry/
 3. Record project-specific rules locally first.
 4. Promote only repeated, generalized rules back into shared skills.
 5. Keep non-general rules in project context.
+
+Rerunning `bakeflow setup` in an existing project reuses its current `engineering.yaml` and local registry. It does not replace customized project skills with newer bundled source. To test this checkout's local bundled skills from another project without discarding project configuration, point that project's manifest at the real checkout root and pin the wanted versions:
+
+```yaml
+registry:
+  type: local
+  path: /absolute/path/to/engineering-skills
+
+skills:
+  implementation-guidelines: 0.1.1
+  documentation-consistency: 0.1.1
+```
+
+Then run `bakeflow sync` and `bakeflow prepare codex --install-skills` or `bakeflow prepare claude` from that project. A manifest has one registry root; if the project declares custom skills that do not exist in this checkout, keep the project registry and copy or merge only the wanted shared skill folders and `skill.yaml` metadata into that registry.
 
 ## Commands
 
@@ -238,8 +257,8 @@ npm run bakeflow -- --project /path/to/project doctor
 .engineering/generated/
 ├── context.md
 └── skills/
-    ├── code-review -> .engineering/cache/code-review/0.1.0
-    └── implementation-guidelines -> .engineering/cache/implementation-guidelines/0.1.0
+    ├── code-review -> .engineering/cache/code-review/0.1.1
+    └── implementation-guidelines -> .engineering/cache/implementation-guidelines/0.1.1
 ```
 
 Generated files are ignored by Git. Agents should read `.engineering/generated/context.md` first, then open only the relevant skill and project context files for the current task.
@@ -269,7 +288,7 @@ skills/<name>/
 
 ```yaml
 name: code-review
-version: 0.1.0
+version: 0.1.1
 description: >
   Review implementation changes for architecture and quality risks.
 tags:

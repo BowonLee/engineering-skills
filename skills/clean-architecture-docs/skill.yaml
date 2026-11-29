@@ -1,10 +1,10 @@
 name: clean-architecture-docs
-version: 0.1.0
+version: 0.1.1
 
 description: >
-  Verify that a project follows its Clean Architecture structure and that
-  documentation directories mirror the code's logical core, feature, and
-  subdomain boundaries.
+  Verify that project documentation covers the code's logical Clean Architecture
+  boundaries, including central architecture docs when they describe small
+  project responsibilities clearly.
 
 tags:
   - architecture

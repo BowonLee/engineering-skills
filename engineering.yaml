@@ -5,16 +5,16 @@ registry:
   path: .
 
 skills:
-  feature-design: 0.1.0
-  architecture-design: 0.1.0
-  adr-authoring: 0.1.0
-  system-diagram: 0.1.0
-  implementation-guidelines: 0.1.0
-  clean-architecture-docs: 0.1.0
-  code-review: 0.1.0
-  documentation-consistency: 0.1.0
-  architecture-drift-review: 0.1.0
-  spec-to-implementation-review: 0.1.0
+  feature-design: 0.1.1
+  architecture-design: 0.1.1
+  adr-authoring: 0.1.1
+  system-diagram: 0.1.1
+  implementation-guidelines: 0.1.1
+  clean-architecture-docs: 0.1.1
+  code-review: 0.1.1
+  documentation-consistency: 0.1.1
+  architecture-drift-review: 0.1.1
+  spec-to-implementation-review: 0.1.1
 
 context:
   architecture: ./docs/architecture

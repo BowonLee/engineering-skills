@@ -1,5 +1,5 @@
 name: system-diagram
-version: 0.1.0
+version: 0.1.1
 
 description: >
   Create or update lightweight architecture diagrams, preferably Mermaid or C4-style

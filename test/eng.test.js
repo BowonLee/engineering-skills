@@ -14,6 +14,7 @@ import { setupProject } from '../src/setup.js';
 
 const root = path.resolve('.');
 const execFileAsync = promisify(execFile);
+const skillVersion = '0.1.1';
 const defaultSkills = [
   'adr-authoring',
   'architecture-design',
@@ -40,7 +41,7 @@ test('reads the v0.1 engineering manifest', async () => {
   assert.equal(manifest.registry.type, 'local');
   assert.deepEqual(Object.keys(manifest.skills).sort(), defaultSkills);
   for (const skillName of defaultSkills) {
-    assert.equal(manifest.skills[skillName], '0.1.0');
+    assert.equal(manifest.skills[skillName], skillVersion);
   }
   assert.equal(manifest.context.specs, './docs/specs');
 });
@@ -54,17 +55,17 @@ test('syncs declared skills into the shared cache', async () => {
 
   assert.deepEqual(
     results.map((result) => `${result.status}:${result.name}@${result.version}`).sort(),
-    defaultSkills.map((skillName) => `added:${skillName}@0.1.0`),
+    defaultSkills.map((skillName) => `added:${skillName}@${skillVersion}`),
   );
 
   const secondResults = await syncSkills(root, manifest, { env });
   assert.deepEqual(
     secondResults.map((result) => `${result.status}:${result.name}@${result.version}`).sort(),
-    defaultSkills.map((skillName) => `updated:${skillName}@0.1.0`),
+    defaultSkills.map((skillName) => `updated:${skillName}@${skillVersion}`),
   );
 
   for (const skillName of defaultSkills) {
-    await fs.access(path.join(tmp, 'cache', skillName, '0.1.0', 'SKILL.md'));
+    await fs.access(path.join(tmp, 'cache', skillName, skillVersion, 'SKILL.md'));
   }
 });
 
@@ -84,16 +85,16 @@ test('prepares a Codex context index with linked skills', async () => {
   const context = await fs.readFile(result.contextPath, 'utf8');
 
   assert.match(context, /# Effective Engineering Context/);
-  assert.match(context, /feature-design@0\.1\.0/);
-  assert.match(context, /architecture-design@0\.1\.0/);
-  assert.match(context, /adr-authoring@0\.1\.0/);
-  assert.match(context, /system-diagram@0\.1\.0/);
-  assert.match(context, /implementation-guidelines@0\.1\.0/);
-  assert.match(context, /clean-architecture-docs@0\.1\.0/);
-  assert.match(context, /code-review@0\.1\.0/);
-  assert.match(context, /documentation-consistency@0\.1\.0/);
-  assert.match(context, /architecture-drift-review@0\.1\.0/);
-  assert.match(context, /spec-to-implementation-review@0\.1\.0/);
+  assert.match(context, /feature-design@0\.1\.1/);
+  assert.match(context, /architecture-design@0\.1\.1/);
+  assert.match(context, /adr-authoring@0\.1\.1/);
+  assert.match(context, /system-diagram@0\.1\.1/);
+  assert.match(context, /implementation-guidelines@0\.1\.1/);
+  assert.match(context, /clean-architecture-docs@0\.1\.1/);
+  assert.match(context, /code-review@0\.1\.1/);
+  assert.match(context, /documentation-consistency@0\.1\.1/);
+  assert.match(context, /architecture-drift-review@0\.1\.1/);
+  assert.match(context, /spec-to-implementation-review@0\.1\.1/);
   await fs.lstat(path.join(tmp, '.engineering', 'generated', 'skills', 'implementation-guidelines'));
 });
 
@@ -153,7 +154,7 @@ test('setup bootstraps an empty project for npx-style usage', async () => {
   await fs.access(path.join(tmp, '.engineering', 'registry', 'skills', 'implementation-guidelines', 'SKILL.md'));
   await fs.access(path.join(tmp, '.engineering', 'registry', 'skills', 'clean-architecture-docs', 'SKILL.md'));
   await fs.access(path.join(tmp, '.engineering', 'registry', 'skills', 'documentation-consistency', 'SKILL.md'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.0', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.1', 'SKILL.md'));
   await fs.access(path.join(tmp, '.engineering', 'generated', 'context.md'));
   await fs.access(path.join(tmp, '.codex', 'skills', 'code-review', 'skill.yaml'));
   assert.deepEqual((await fs.readdir(path.join(tmp, 'docs'))).sort(), ['README.md', 'development-workflow.md', 'document-guide.md', 'korean-writing.md', 'templates']);
@@ -204,6 +205,44 @@ test('setup can bootstrap Claude Code project skills', async () => {
   await fs.access(path.join(tmp, '.claude', 'skills', 'system-diagram', 'SKILL.md'));
   await fs.access(path.join(tmp, '.claude', 'skills', 'clean-architecture-docs', 'SKILL.md'));
   await fs.access(path.join(tmp, '.claude', 'skills', 'spec-to-implementation-review', 'SKILL.md'));
+});
+
+test('setup preserves every bundled skill through registry, cache, generated, Codex, and Claude installs', async () => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'bakeflow-distribution-'));
+
+  try {
+    const env = { ...process.env, ENGINEERING_HOME: path.join(tmp, '.engineering') };
+    await setupProject(tmp, { codex: true, claude: true, env });
+
+    const manifest = await readManifest(tmp);
+    assert.deepEqual(Object.keys(manifest.skills).sort(), defaultSkills);
+
+    for (const skillName of defaultSkills) {
+      assert.equal(manifest.skills[skillName], skillVersion);
+
+      const sourceSkill = await fs.readFile(path.join(root, 'skills', skillName, 'SKILL.md'), 'utf8');
+      const sourceMetadata = await fs.readFile(path.join(root, 'skills', skillName, 'skill.yaml'), 'utf8');
+      const copiedSkillDirs = [
+        path.join(tmp, '.engineering', 'registry', 'skills', skillName),
+        path.join(tmp, '.engineering', 'cache', skillName, skillVersion),
+        path.join(tmp, '.engineering', 'generated', 'skills', skillName),
+        path.join(tmp, '.codex', 'skills', skillName),
+      ];
+
+      for (const skillDir of copiedSkillDirs) {
+        assert.equal(await fs.readFile(path.join(skillDir, 'SKILL.md'), 'utf8'), sourceSkill);
+        assert.equal(await fs.readFile(path.join(skillDir, 'skill.yaml'), 'utf8'), sourceMetadata);
+      }
+
+      const claudeDir = path.join(tmp, '.claude', 'skills', skillName);
+      const claudeSkill = await fs.readFile(path.join(claudeDir, 'SKILL.md'), 'utf8');
+      assert.match(claudeSkill, new RegExp(`^---\\nname: ${skillName}\\ndescription: `));
+      assert.equal(await fs.readFile(path.join(claudeDir, 'skill.yaml'), 'utf8'), sourceMetadata);
+      assert.equal(claudeSkill.endsWith(`${sourceSkill.trim()}\n`), true);
+    }
+  } finally {
+    await fs.rm(tmp, { recursive: true, force: true });
+  }
 });
 
 test('CLI supports prepare claude', async () => {
@@ -261,14 +300,14 @@ test('CLI supports --project for sync and prepare', async () => {
 
   const env = { ...process.env, ENGINEERING_HOME: cacheHome };
   const sync = await execFileAsync(process.execPath, [path.join(root, 'src', 'cli.js'), '--project', tmp, 'sync'], { env });
-  assert.match(sync.stdout, /added feature-design@0\.1\.0/);
-  assert.match(sync.stdout, /added architecture-design@0\.1\.0/);
-  assert.match(sync.stdout, /added adr-authoring@0\.1\.0/);
-  assert.match(sync.stdout, /added system-diagram@0\.1\.0/);
-  assert.match(sync.stdout, /added implementation-guidelines@0\.1\.0/);
-  assert.match(sync.stdout, /added clean-architecture-docs@0\.1\.0/);
-  assert.match(sync.stdout, /added code-review@0\.1\.0/);
-  assert.match(sync.stdout, /added documentation-consistency@0\.1\.0/);
+  assert.match(sync.stdout, /added feature-design@0\.1\.1/);
+  assert.match(sync.stdout, /added architecture-design@0\.1\.1/);
+  assert.match(sync.stdout, /added adr-authoring@0\.1\.1/);
+  assert.match(sync.stdout, /added system-diagram@0\.1\.1/);
+  assert.match(sync.stdout, /added implementation-guidelines@0\.1\.1/);
+  assert.match(sync.stdout, /added clean-architecture-docs@0\.1\.1/);
+  assert.match(sync.stdout, /added code-review@0\.1\.1/);
+  assert.match(sync.stdout, /added documentation-consistency@0\.1\.1/);
 
   const prepare = await execFileAsync(process.execPath, [path.join(root, 'src', 'cli.js'), '--project', tmp, 'prepare', 'codex'], { env });
   assert.match(prepare.stdout, /prepared codex context:/);
@@ -289,12 +328,12 @@ test('CLI defaults cache to the project .engineering directory', async () => {
   delete env.ENGINEERING_HOME;
   await execFileAsync(process.execPath, [path.join(root, 'src', 'cli.js'), '--project', tmp, 'sync'], { env });
 
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'feature-design', '0.1.0', 'SKILL.md'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'architecture-design', '0.1.0', 'SKILL.md'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.0', 'SKILL.md'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'clean-architecture-docs', '0.1.0', 'SKILL.md'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'code-review', '0.1.0', 'skill.yaml'));
-  await fs.access(path.join(tmp, '.engineering', 'cache', 'architecture-drift-review', '0.1.0', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'feature-design', '0.1.1', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'architecture-design', '0.1.1', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.1', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'clean-architecture-docs', '0.1.1', 'SKILL.md'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'code-review', '0.1.1', 'skill.yaml'));
+  await fs.access(path.join(tmp, '.engineering', 'cache', 'architecture-drift-review', '0.1.1', 'SKILL.md'));
 });
 
 test('sync rejects missing skills and version mismatches', async () => {
@@ -315,7 +354,7 @@ test('sync rejects missing skills and version mismatches', async () => {
       '  type: local',
       '  path: .',
       'skills:',
-      '  missing-skill: 0.1.0',
+      '  missing-skill: 0.1.1',
       '',
     ].join('\n'),
     'utf8',
@@ -490,7 +529,7 @@ test('usage documentation is included in the project', async () => {
   assert.match(usage, /spec-to-implementation-review/);
   assert.match(usageKo, /npx 한 줄 설정/);
   assert.match(usageKo, /Claude Code용/);
-  assert.match(usageKo, /문서와 구현의 일치성/);
+  assert.match(usageKo, /documentation-consistency/);
   assert.match(usageKo, /README\.ko\.md/);
   assert.match(usageKo, /SKILLS\.ko\.md/);
   assert.match(skillsKo, /Bakeflow 기본 스킬 문서/);
