@@ -131,6 +131,9 @@ export async function prepareClaude(projectRoot, manifest, options = {}) {
     '## Project Context',
     '',
     formatContextSection(projectRoot, manifest.context),
+    ...(await pathExists(path.join(projectRoot, 'docs', 'korean-writing.md'))
+      ? ['For Korean documentation and review requests, follow docs/korean-writing.md.']
+      : []),
     ...(await pathExists(path.join(projectRoot, 'docs', 'development-workflow.md'))
       ? ['For code changes, follow docs/development-workflow.md.']
       : []),
