@@ -1,5 +1,7 @@
 # 프로젝트 문서
 
+문단, 목록, 표와 코드의 줄바꿈은 [Markdown 작성 형식](markdown-format.md)을 따릅니다.
+
 코드 변경 작업은 [개발 절차](development-workflow.md)에서 시작합니다.
 
 1. [문서 작성 가이드](document-guide.md)에서 문서 위치와 작성 기준을 확인합니다.

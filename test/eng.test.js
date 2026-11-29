@@ -156,7 +156,7 @@ test('setup bootstraps an empty project for npx-style usage', async () => {
   await fs.access(path.join(tmp, '.engineering', 'cache', 'implementation-guidelines', '0.1.0', 'SKILL.md'));
   await fs.access(path.join(tmp, '.engineering', 'generated', 'context.md'));
   await fs.access(path.join(tmp, '.codex', 'skills', 'code-review', 'skill.yaml'));
-  assert.deepEqual((await fs.readdir(path.join(tmp, 'docs'))).sort(), ['README.md', 'development-workflow.md', 'document-guide.md', 'korean-writing.md', 'templates']);
+  assert.deepEqual((await fs.readdir(path.join(tmp, 'docs'))).sort(), ['README.md', 'development-workflow.md', 'document-guide.md', 'korean-writing.md', 'markdown-format.md', 'templates']);
   assert.match(await fs.readFile(path.join(tmp, 'docs', 'templates', 'feature-spec.md'), 'utf8'), /6\. 변경·실패·재시도·초기화/);
   assert.match(await fs.readFile(path.join(tmp, '.engineering', 'generated', 'context.md'), 'utf8'), /docs\/document-guide\.md/);
 });
