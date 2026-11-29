@@ -153,7 +153,7 @@ Bakeflow's bundled skills target engineering concerns that appear across many pr
 Adopting projects receive a project-local registry under `.engineering/registry/skills`. Treat it as a starting point:
 
 1. Apply the bundled common skills.
-2. Fill project context under `docs/architecture`, `docs/adr`, `docs/design-system`, and `docs/specs`.
+2. Start at the installed `docs/README.md` and use `docs/document-guide.md` to document shared procedures and product features.
 3. Record project-specific rules locally first.
 4. Promote only repeated, generalized rules back into shared skills.
 5. Keep non-general rules in project context.

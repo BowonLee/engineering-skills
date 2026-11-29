@@ -64,6 +64,19 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     activeSkills.push({ ...metadata, version, path: linkPath });
   }
 
+  const hasWorkflow = await pathExists(path.join(projectRoot, 'docs', 'development-workflow.md'));
+  if (hasWorkflow && options.installSkills) {
+    const instructions = path.join(projectRoot, 'AGENTS.md');
+    const directive = 'For code changes, follow the project workflow in `docs/development-workflow.md`.';
+    const current = await fs.readFile(instructions, 'utf8').catch((error) => {
+      if (error.code === 'ENOENT') return '';
+      throw error;
+    });
+    if (!current.split(/\r?\n/).includes(directive)) {
+      await fs.appendFile(instructions, `${current ? '\n\n' : ''}${directive}\n`);
+    }
+  }
+
   const contextMd = [
     '# Effective Engineering Context',
     '',
@@ -76,6 +89,13 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     '## Project Context',
     '',
     formatContextSection(projectRoot, manifest.context),
+    ...(await pathExists(path.join(projectRoot, 'docs', 'korean-writing.md'))
+      ? ['For Korean documentation and review requests, follow docs/korean-writing.md.']
+      : []),
+    ...(hasWorkflow ? ['For code changes, follow docs/development-workflow.md.'] : []),
+    ...(await pathExists(path.join(projectRoot, 'docs', 'document-guide.md'))
+      ? ['', 'For documentation work, start with docs/README.md and docs/document-guide.md.']
+      : []),
     '',
     '## Adapter',
     '',

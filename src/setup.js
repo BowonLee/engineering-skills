@@ -5,6 +5,7 @@ import { syncSkills } from './cache.js';
 import { readManifest } from './manifest.js';
 import { prepareCodex } from './prepare.js';
 import { prepareClaude } from './claude.js';
+import { discoverProject } from './discover.js';
 import { formatDoctor, runDoctor } from './doctor.js';
 
 const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,8 +25,24 @@ async function copyDir(source, target) {
   await fs.cp(source, target, { recursive: true });
 }
 
-async function ensureDir(dirPath) {
-  await fs.mkdir(dirPath, { recursive: true });
+async function installDocumentation(projectRoot) {
+  const sourceRoot = path.join(packageRoot, 'docs', 'blueprints');
+  const templates = await fs.readdir(path.join(sourceRoot, 'templates'));
+  const files = ['README.md', 'document-guide.md', 'development-workflow.md', 'korean-writing.md', ...templates.sort().map((name) => path.join('templates', name))];
+  const created = [];
+
+  for (const file of files) {
+    const target = path.join(projectRoot, 'docs', file);
+    await fs.mkdir(path.dirname(target), { recursive: true });
+    try {
+      await fs.copyFile(path.join(sourceRoot, file), target, fs.constants.COPYFILE_EXCL);
+      created.push(path.join('docs', file));
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+    }
+  }
+
+  return created;
 }
 
 async function ensureIgnored(projectRoot) {
@@ -50,10 +67,8 @@ async function writeDefaultManifest(projectRoot) {
 
   const registryRoot = path.join(projectRoot, '.engineering', 'registry');
   await copyDir(path.join(packageRoot, 'skills'), path.join(registryRoot, 'skills'));
-  await ensureDir(path.join(projectRoot, 'docs', 'architecture'));
-  await ensureDir(path.join(projectRoot, 'docs', 'adr'));
-  await ensureDir(path.join(projectRoot, 'docs', 'design-system'));
-  await ensureDir(path.join(projectRoot, 'docs', 'specs'));
+  const discovery = await discoverProject(projectRoot);
+  const contextPaths = discovery.observed.filter(({ key }) => key.startsWith('context.'));
 
   const manifest = [
     'version: 1',
@@ -75,10 +90,9 @@ async function writeDefaultManifest(projectRoot) {
     '  spec-to-implementation-review: 0.1.0',
     '',
     'context:',
-    '  architecture: ./docs/architecture',
-    '  adr: ./docs/adr',
-    '  design_system: ./docs/design-system',
-    '  specs: ./docs/specs',
+    '  documentation: ./docs/README.md',
+    '  document_guide: ./docs/document-guide.md',
+    ...contextPaths.map(({ key, path: relativePath }) => `  ${key.slice('context.'.length)}: ./${relativePath}`),
     '',
   ].join('\n');
 
@@ -90,6 +104,7 @@ export async function setupProject(projectRoot, options = {}) {
   const codex = options.codex ?? true;
   const claude = options.claude ?? false;
 
+  const documentation = await installDocumentation(projectRoot);
   const bootstrap = await writeDefaultManifest(projectRoot);
   const ignored = await ensureIgnored(projectRoot);
   const env = {
@@ -106,6 +121,7 @@ export async function setupProject(projectRoot, options = {}) {
 
   return {
     bootstrap,
+    documentation,
     ignored,
     synced,
     prepared,
@@ -118,6 +134,7 @@ export async function setupProject(projectRoot, options = {}) {
 export function formatSetup(result) {
   const lines = ['Bakeflow Setup', ''];
   lines.push(result.bootstrap.created ? `created manifest: ${result.bootstrap.manifestPath}` : `using manifest: ${result.bootstrap.manifestPath}`);
+  for (const file of result.documentation) lines.push(`created documentation: ${file}`);
   if (result.ignored.length > 0) {
     lines.push(`updated .gitignore: ${result.ignored.join(', ')}`);
   }

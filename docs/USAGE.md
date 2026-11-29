@@ -55,7 +55,9 @@ This command:
 - creates `engineering.yaml` if it does not already exist
 - copies the bundled skill registry into `.engineering/registry`
 - uses `.engineering/cache` as the project-local cache
-- creates `docs/architecture`, `docs/adr`, `docs/design-system`, and `docs/specs`
+- installs `docs/README.md`, `docs/document-guide.md`, and reusable Markdown templates under `docs/templates/`
+- preserves existing files at these paths and preserves existing manifests, including when setup is run again
+- the guide defines `docs/core/` and `docs/feature/`. Apply it after inspecting the adopted project to document its actual behavior and create only the needed directories
 - runs `bakeflow sync`
 - runs `bakeflow prepare codex --install-skills`
 - runs `bakeflow doctor`
