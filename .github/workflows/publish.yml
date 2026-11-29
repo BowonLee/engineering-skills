@@ -1,0 +1,84 @@
+name: Publish npm package
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compare versions before and after this push
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const before = process.env.BEFORE_SHA;
+          // Creating a branch is not a version change.
+          if (/^0+$/.test(before)) {
+            appendFileSync(process.env.GITHUB_OUTPUT, 'changed=false\n');
+            process.exit(0);
+          }
+          if (!/^[a-f0-9]{40}$/.test(before)) throw new Error('Invalid before SHA');
+          const previous = JSON.parse(execFileSync('git', ['show', `${before}:package.json`], { encoding: 'utf8' }));
+          const current = JSON.parse(readFileSync('package.json', 'utf8'));
+          if (typeof previous.version !== 'string' || typeof current.version !== 'string') {
+            throw new Error('Both package versions must be strings');
+          }
+          const changed = previous.version !== current.version;
+          console.log(`Package version: ${previous.version} -> ${current.version}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
+          NODE
+
+  publish:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Check whether this version is already published
+        id: registry
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, appendFileSync } from 'node:fs';
+          const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
+          const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${encodeURIComponent(version)}`);
+          if (!response.ok && response.status !== 404) {
+            throw new Error(`npm registry returned ${response.status}`);
+          }
+          const exists = response.ok;
+          console.log(`${name}@${version}: ${exists ? 'already published; skipping' : 'ready to publish'}`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `exists=${exists}\n`);
+          NODE
+      - name: Install dependencies
+        if: steps.registry.outputs.exists == 'false'
+        run: npm ci
+      # prepublishOnly runs npm test and npm run pack:check before publishing.
+      - name: Publish with npm trusted publishing
+        if: steps.registry.outputs.exists == 'false'
+        run: npm publish --access public
