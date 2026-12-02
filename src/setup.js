@@ -28,7 +28,7 @@ async function copyDir(source, target) {
 async function installDocumentation(projectRoot) {
   const sourceRoot = path.join(packageRoot, 'docs', 'blueprints');
   const templates = await fs.readdir(path.join(sourceRoot, 'templates'));
-  const files = ['README.md', 'document-guide.md', 'development-workflow.md', 'korean-writing.md', ...templates.sort().map((name) => path.join('templates', name))];
+  const files = ['README.md', 'document-guide.md', 'development-workflow.md', 'korean-writing.md', 'markdown-format.md', ...templates.sort().map((name) => path.join('templates', name))];
   const created = [];
 
   for (const file of files) {
