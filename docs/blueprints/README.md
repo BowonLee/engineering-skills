@@ -7,3 +7,5 @@
 3. 명세에서 연결한 소스 근거, 설계 결정, 검증 결과를 읽습니다.
 
 새 문서를 작성할 때는 [영역 목차](templates/area-readme.md), [기능 명세](templates/feature-spec.md), [코드 근거](templates/evidence.md), [설계·개선 계획](templates/design-plan.md), [QA 결과](templates/qa-result.md), [사용자 매뉴얼](templates/user-manual.md) 양식을 참고합니다. 공용 API에는 [라이브러리 문서](templates/library-api.md), 변경 검토에는 [PR 리뷰 요청](templates/pull-request.md) 양식을 사용합니다.
+
+다른 도구·에이전트에 작업을 이어줄 때는 [작업 인계](templates/task-handoff.md)에 기준 명세·설계 결정·완료·남은 검증을 기록합니다.

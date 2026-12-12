@@ -1,6 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { generatedRoot, resolveProjectPath } from './paths.js';
+import { generatedRoot } from './paths.js';
+import { buildSharedContext } from './shared-context.js';
+import { preflightContextOutput, preflightContextSkills, installContextEntry, writeContextOutput } from './context-output.js';
 import { readSkillMetadata } from './manifest.js';
 import { skillCachePath } from './cache.js';
 import { buildAgentPolicy } from './codex-agent-policy.js';
@@ -28,19 +30,10 @@ async function pathExists(filePath) {
   }
 }
 
-function formatContextSection(projectRoot, context) {
-  const entries = Object.entries(context);
-  if (entries.length === 0) return 'No project context paths declared.\n';
-
-  return entries
-    .map(([name, value]) => {
-      const resolved = resolveProjectPath(projectRoot, value);
-      return `- ${name}: ${value}\n  Absolute: ${resolved}`;
-    })
-    .join('\n');
-}
-
 export async function prepareCodex(projectRoot, manifest, options = {}) {
+  await preflightContextOutput(projectRoot, 'codex', Boolean(options.installSkills));
+  await preflightContextSkills(projectRoot, 'codex', manifest.skills, Boolean(options.installSkills));
+  const shared = await buildSharedContext(projectRoot, manifest);
   const desiredAgentPolicy = await buildAgentPolicy(projectRoot, manifest.agents);
   const root = generatedRoot(projectRoot);
   const skillsRoot = path.join(root, 'skills');
@@ -55,6 +48,9 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
       throw new Error(`Skill "${skillName}@${version}" is not in the local cache. Run \`bakeflow sync\` first.`);
     }
     const metadata = await readSkillMetadata(cached);
+    if (metadata.name !== skillName || metadata.version !== version) {
+      throw new Error(`Cached skill metadata does not match ${skillName}@${version}; run bakeflow sync`);
+    }
     const linkPath = path.join(skillsRoot, skillName);
     await ensureSymlink(cached, linkPath);
 
@@ -67,18 +63,7 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     activeSkills.push({ ...metadata, version, path: linkPath });
   }
 
-  const hasWorkflow = await pathExists(path.join(projectRoot, 'docs', 'development-workflow.md'));
-  if (hasWorkflow && options.installSkills) {
-    const instructions = path.join(projectRoot, 'AGENTS.md');
-    const directive = 'For code changes, follow the project workflow in `docs/development-workflow.md`.';
-    const current = await fs.readFile(instructions, 'utf8').catch((error) => {
-      if (error.code === 'ENOENT') return '';
-      throw error;
-    });
-    if (!current.split(/\r?\n/).includes(directive)) {
-      await fs.appendFile(instructions, `${current ? '\n\n' : ''}${directive}\n`);
-    }
-  }
+  const hasWorkflow = shared.snapshot.files.some((file) => file.path === 'docs/development-workflow.md' && file.status === 'file');
 
   const contextMd = [
     '# Effective Engineering Context',
@@ -89,16 +74,7 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     '',
     ...activeSkills.map((skill) => `- ${skill.name}@${skill.version}: .engineering/generated/skills/${skill.name}/SKILL.md`),
     '',
-    '## Project Context',
-    '',
-    formatContextSection(projectRoot, manifest.context),
-    ...(await pathExists(path.join(projectRoot, 'docs', 'korean-writing.md'))
-      ? ['For Korean documentation and review requests, follow docs/korean-writing.md.']
-      : []),
-    ...(hasWorkflow ? ['For code changes, follow docs/development-workflow.md.'] : []),
-    ...(await pathExists(path.join(projectRoot, 'docs', 'document-guide.md'))
-      ? ['', 'For documentation work, start with docs/README.md and docs/document-guide.md.']
-      : []),
+    shared.section,
     '',
     '## Adapter',
     '',
@@ -106,9 +82,9 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
     '',
   ].join('\n');
 
-  const contextPath = path.join(root, 'context.md');
-  await fs.writeFile(contextPath, contextMd, 'utf8');
+  if (options.installSkills) await installContextEntry(projectRoot, 'codex', { workflow: hasWorkflow });
+  const { contextPath, snapshotPath, sourceDigest } = await writeContextOutput(projectRoot, 'codex', contextMd, shared, Boolean(options.installSkills));
 
   const agentPolicy = await prepareAgentPolicy(projectRoot, desiredAgentPolicy, options);
-  return { contextPath, skillsRoot, activeSkills, installedSkills, agentPolicy };
+  return { contextPath, skillsRoot, activeSkills, installedSkills, agentPolicy, snapshotPath, sourceDigest };
 }

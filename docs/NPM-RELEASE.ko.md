@@ -52,3 +52,7 @@ OIDC 인증을 사용하므로 `NPM_TOKEN` GitHub secret은 필요하지 않다.
 ## 0.1.9 릴리스 범위
 
 서브에이전트 비용 프로필의 정적 설정 생성·명시적 설치·복구·doctor와 프로젝트 문서 정리를 포함합니다. 모델 정책은 교체 가능한 YAML 스냅샷이며 실시간 실행기나 비용 계측 엔진이 아닙니다. 자동 검증 결과와 CLI/App 미완료 항목은 [비용 프로필 검증 기록](verification/agent-cost-profiles.md), 재개 방법은 [추가 검증 계획](verification/agent-cost-profiles-followup.md)에 유지합니다. 릴리스가 CP-07 실환경 검증 완료를 의미하지 않습니다.
+
+## 0.1.10 릴리스 범위
+
+Codex·Claude의 공통 설계 참조 생성, adapter별 source snapshot과 stale/diverged 진단, 사용자 지침을 보존하는 진입 블록, 작업 인계 양식을 포함합니다. [검증 기록](verification/shared-context.md)에 정적 검증 결과와 런타임 준수 미검증 범위를 구분합니다.

@@ -1,11 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { generatedRoot, resolveProjectPath } from './paths.js';
+import { generatedRoot } from './paths.js';
+import { buildSharedContext } from './shared-context.js';
+import { preflightContextOutput, preflightContextSkills, installContextEntry, writeContextOutput } from './context-output.js';
 import { readSkillMetadata } from './manifest.js';
 import { skillCachePath } from './cache.js';
-
-const CLAUDE_BLOCK_START = '<!-- BAKEFLOW:CLAUDE:START -->';
-const CLAUDE_BLOCK_END = '<!-- BAKEFLOW:CLAUDE:END -->';
 
 async function pathExists(filePath) {
   try {
@@ -56,49 +55,10 @@ async function ensureSymlink(target, linkPath) {
   await fs.symlink(relativeTarget, linkPath, 'dir');
 }
 
-function formatContextSection(projectRoot, context) {
-  const entries = Object.entries(context);
-  if (entries.length === 0) return 'No project context paths declared.\n';
-
-  return entries
-    .map(([name, value]) => {
-      const resolved = resolveProjectPath(projectRoot, value);
-      return `- ${name}: ${value}\n  Absolute: ${resolved}`;
-    })
-    .join('\n');
-}
-
-async function upsertClaudeMd(projectRoot) {
-  const claudeDir = path.join(projectRoot, '.claude');
-  const claudeMdPath = path.join(claudeDir, 'CLAUDE.md');
-  await fs.mkdir(claudeDir, { recursive: true });
-
-  const block = [
-    CLAUDE_BLOCK_START,
-    '# Bakeflow Engineering Context',
-    '',
-    'Before changing this project, read `.engineering/generated/claude-context.md`.',
-    'Use the project skills in `.claude/skills/` when the task matches their descriptions.',
-    '',
-    CLAUDE_BLOCK_END,
-    '',
-  ].join('\n');
-
-  if (!(await pathExists(claudeMdPath))) {
-    await fs.writeFile(claudeMdPath, block, 'utf8');
-    return { path: claudeMdPath, status: 'created' };
-  }
-
-  const current = await fs.readFile(claudeMdPath, 'utf8');
-  const pattern = new RegExp(`${CLAUDE_BLOCK_START}[\\s\\S]*?${CLAUDE_BLOCK_END}\\n?`);
-  const next = pattern.test(current)
-    ? current.replace(pattern, block)
-    : `${current}${current.endsWith('\n') ? '' : '\n'}\n${block}`;
-  await fs.writeFile(claudeMdPath, next, 'utf8');
-  return { path: claudeMdPath, status: pattern.test(current) ? 'updated' : 'appended' };
-}
-
 export async function prepareClaude(projectRoot, manifest, options = {}) {
+  await preflightContextOutput(projectRoot, 'claude', true);
+  await preflightContextSkills(projectRoot, 'claude', manifest.skills, true);
+  const shared = await buildSharedContext(projectRoot, manifest);
   const root = generatedRoot(projectRoot);
   const generatedSkillsRoot = path.join(root, 'skills');
   const skillsRoot = path.join(projectRoot, '.claude', 'skills');
@@ -113,6 +73,9 @@ export async function prepareClaude(projectRoot, manifest, options = {}) {
     }
 
     const metadata = await readSkillMetadata(cached);
+    if (metadata.name !== skillName || metadata.version !== version) {
+      throw new Error(`Cached skill metadata does not match ${skillName}@${version}; run bakeflow sync`);
+    }
     await ensureSymlink(cached, path.join(generatedSkillsRoot, skillName));
     const installPath = path.join(skillsRoot, skillName);
     await installClaudeSkill(cached, installPath, metadata);
@@ -128,18 +91,7 @@ export async function prepareClaude(projectRoot, manifest, options = {}) {
     '',
     ...activeSkills.map((skill) => `- /${skill.name}: .claude/skills/${skill.name}/SKILL.md`),
     '',
-    '## Project Context',
-    '',
-    formatContextSection(projectRoot, manifest.context),
-    ...(await pathExists(path.join(projectRoot, 'docs', 'korean-writing.md'))
-      ? ['For Korean documentation and review requests, follow docs/korean-writing.md.']
-      : []),
-    ...(await pathExists(path.join(projectRoot, 'docs', 'development-workflow.md'))
-      ? ['For code changes, follow docs/development-workflow.md.']
-      : []),
-    ...(await pathExists(path.join(projectRoot, 'docs', 'document-guide.md'))
-      ? ['', 'For documentation work, start with docs/README.md and docs/document-guide.md.']
-      : []),
+    shared.section,
     '',
     '## Adapter',
     '',
@@ -147,10 +99,8 @@ export async function prepareClaude(projectRoot, manifest, options = {}) {
     '',
   ].join('\n');
 
-  const contextPath = path.join(root, 'claude-context.md');
-  await fs.mkdir(root, { recursive: true });
-  await fs.writeFile(contextPath, contextMd, 'utf8');
-  const claudeMd = await upsertClaudeMd(projectRoot);
+  const claudeMd = await installContextEntry(projectRoot, 'claude');
+  const { contextPath, snapshotPath, sourceDigest } = await writeContextOutput(projectRoot, 'claude', contextMd, shared, true);
 
-  return { contextPath, skillsRoot, activeSkills, claudeMd };
+  return { contextPath, skillsRoot, activeSkills, claudeMd, snapshotPath, sourceDigest };
 }

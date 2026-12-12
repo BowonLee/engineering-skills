@@ -5,6 +5,7 @@ import { generatedRoot, resolveProjectPath } from './paths.js';
 import { readManifest, readSkillMetadata } from './manifest.js';
 import { checkAgentPolicy } from './agent-policy-output.js';
 import { inspectAgentPolicyInstallation } from './agent-policy-install.js';
+import { checkSharedContexts } from './context-output.js';
 
 async function pathExists(filePath) {
   try {
@@ -134,19 +135,6 @@ async function checkCodexInstalledSkills(projectRoot, manifest) {
   return checks;
 }
 
-async function checkContext(projectRoot, manifest) {
-  const checks = [];
-  for (const [name, relativePath] of Object.entries(manifest.context)) {
-    const absolute = resolveProjectPath(projectRoot, relativePath);
-    if (await pathExists(absolute)) {
-      checks.push(pass(`Context ${name}`, absolute));
-    } else {
-      checks.push(warn(`Context ${name}`, `missing ${absolute}`));
-    }
-  }
-  return checks;
-}
-
 export async function runDoctor(projectRoot, options = {}) {
   const checks = [];
   const { manifest, check } = await checkManifest(projectRoot);
@@ -160,7 +148,7 @@ export async function runDoctor(projectRoot, options = {}) {
   checks.push(...(await checkCache(manifest, options.env)));
   checks.push(...(await checkGenerated(projectRoot, manifest)));
   checks.push(...(await checkCodexInstalledSkills(projectRoot, manifest)));
-  checks.push(...(await checkContext(projectRoot, manifest)));
+  checks.push(...(await checkSharedContexts(projectRoot, manifest)));
   checks.push(...(await checkAgentPolicy(projectRoot, manifest.agents)));
 
   return { checks };

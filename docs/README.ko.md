@@ -56,3 +56,7 @@ docs/specs            기능 스펙, 수용 기준, 제품 요구사항
 ## 서브에이전트 비용 프로필
 
 [설정 생성·설치 안내](agent-cost-profiles.md) · [실환경 QA 양식](templates/agent-policy-qa.md) · [구현 검증 기록](verification/agent-cost-profiles.md)
+
+## 공통 설계와 작업 인계
+
+[Codex·Claude 공통 설계 참조](shared-design-context.md) · [작업 인계 양식](templates/task-handoff.md) · [검증 기록](verification/shared-context.md)

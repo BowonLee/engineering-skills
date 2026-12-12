@@ -64,7 +64,7 @@ Claude Code 설정은 다음을 만듭니다.
 .claude/skills/
 ```
 
-`setup`은 manifest가 없을 때만 `.engineering/registry`에 기본 스킬을 복사합니다. 기존 manifest가 있으면 지정된 registry를 사용합니다. 캐시는 기본 `.engineering/cache`이며 `ENGINEERING_HOME`으로 바꿀 수 있습니다. 문서 4종과 템플릿 8종을 없는 경로에만 설치하고 `.gitignore`에 생성물 경로를 추가합니다. 실제 프로젝트 문서의 내용 대조·갱신은 에이전트가 별도로 수행해야 합니다.
+`setup`은 manifest가 없을 때만 `.engineering/registry`에 기본 스킬을 복사합니다. 기존 manifest가 있으면 지정된 registry를 사용합니다. 캐시는 기본 `.engineering/cache`이며 `ENGINEERING_HOME`으로 바꿀 수 있습니다. 문서 4종과 템플릿 9종을 없는 경로에만 설치하고 `.gitignore`에 생성물 경로를 추가합니다. 실제 프로젝트 문서의 내용 대조·갱신은 에이전트가 별도로 수행해야 합니다.
 
 ## 기본 스킬
 
@@ -118,7 +118,7 @@ npm 패키지에는 다음이 포함됩니다.
 - 스키마: `schemas/`
 - 영어 문서: `README.md`, `docs/README.md`, `docs/USAGE.md`
 - 한글 문서: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
-- 설치용 문서 원본: `docs/blueprints/`의 목차·가이드 4종과 템플릿 8종. 기존 대상 문서는 보존
+- 설치용 문서 원본: `docs/blueprints/`의 목차·가이드 4종과 템플릿 9종. 기존 대상 문서는 보존
 - 설계 문서: `engineering-skills-architecture.md`
 
 ## 개발
@@ -128,3 +128,7 @@ npm install
 npm test
 npm run pack:check
 ```
+
+## 공통 설계 참조 (0.1.10)
+
+두 어댑터가 문서 참조와 읽기 절차를 공유하고, doctor가 stale·참조 불일치를 확인합니다. 설치 경계와 작업 인계, 검증 범위는 [공통 설계 참조](docs/shared-design-context.md)를 참고하세요.

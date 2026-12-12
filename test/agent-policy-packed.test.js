@@ -16,7 +16,7 @@ test('CP-11 actual packed install resolves bundled policy outside source checkou
   const pack = async (cwd) => JSON.parse((await exec('npm', ['pack', '--json', '--ignore-scripts', '--cache', cache, '--pack-destination', root], { cwd })).stdout)[0];
   const packed = await pack(repo);
   const names = new Set(packed.files.map((file) => file.path));
-  for (const expected of ['policies/agent-policy.yaml', 'policies/model-policies/codex-default-2026-12-12.yaml', 'policies/fixtures/codex-rust-v0.147.0.json', 'docs/templates/agent-policy-qa.md']) assert.ok(names.has(expected), expected);
+  for (const expected of ['policies/agent-policy.yaml', 'policies/model-policies/codex-default-2026-12-12.yaml', 'policies/fixtures/codex-rust-v0.147.0.json', 'docs/templates/agent-policy-qa.md', 'docs/blueprints/templates/task-handoff.md', 'src/shared-context.js', 'src/context-output.js']) assert.ok(names.has(expected), expected);
   assert.equal([...names].some((name) => name.startsWith('.omx/') || name.startsWith('.engineering/')), false);
   const installRoot = path.join(root, 'install');
   await fs.mkdir(installRoot);
@@ -44,6 +44,10 @@ test('CP-11 actual packed install resolves bundled policy outside source checkou
   const first = JSON.parse(await fs.readFile(path.join(output, 'metadata.json'), 'utf8'));
   assert.match(JSON.stringify(first), /unverified/);
   await assert.rejects(fs.access(path.join(project, 'AGENTS.md')));
+  await exec(process.execPath, [path.join(packageRoot, 'src/cli.js'), 'prepare', 'claude', '--project', project], { cwd: project });
+  const codexContext = JSON.parse(await fs.readFile(path.join(project, '.engineering/generated/codex-context.snapshot.json')));
+  const claudeContext = JSON.parse(await fs.readFile(path.join(project, '.engineering/generated/claude-context.snapshot.json')));
+  assert.equal(codexContext.sourceDigest, claudeContext.sourceDigest);
   const snapshotPath = path.join(packageRoot, 'policies/model-policies/codex-default-2026-12-12.yaml');
   const snapshot = YAML.parse(await fs.readFile(snapshotPath, 'utf8'));
   snapshot.revision = 'explicit-packed-test';

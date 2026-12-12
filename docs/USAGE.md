@@ -57,7 +57,7 @@ This command:
 - creates `engineering.yaml` if it does not already exist
 - copies the bundled skill registry into `.engineering/registry` only when creating a missing manifest
 - uses `.engineering/cache` as the project-local cache
-- installs `docs/README.md`, `docs/document-guide.md`, `docs/development-workflow.md`, `docs/korean-writing.md`, and eight Markdown templates under `docs/templates/`
+- installs `docs/README.md`, `docs/document-guide.md`, `docs/development-workflow.md`, `docs/korean-writing.md`, and nine Markdown templates under `docs/templates/`
 - preserves existing files at these paths and preserves existing manifests, including when setup is run again
 - runs `bakeflow sync`
 - runs `bakeflow prepare codex --install-skills`

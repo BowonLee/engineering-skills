@@ -236,7 +236,7 @@ The npm package includes:
 - JSON schemas under `schemas/`
 - English documentation: `README.md`, `docs/README.md`, `docs/USAGE.md`
 - Korean documentation: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
-- Documentation blueprints under `docs/blueprints/`: four guide/index files and eight templates, installed only when the destination is missing
+- Documentation blueprints under `docs/blueprints/`: four guide/index files and nine templates, installed only when the destination is missing
 - architecture note: `engineering-skills-architecture.md`
 
 Use another project root:
@@ -305,3 +305,7 @@ project_context:
 npm test
 npm run pack:check
 ```
+
+## Shared design context (0.1.10)
+
+Both adapters share document references and source snapshots. Doctor detects stale or divergent references. See [shared design context](docs/shared-design-context.md) for installation boundaries, handoff, and verification limits.
