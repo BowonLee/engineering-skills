@@ -21,3 +21,7 @@ context:
   adr: ./docs/adr
   design_system: ./docs/design-system
   specs: ./docs/specs
+  documentation: ./docs/README.md
+  document_guide: ./docs/document-guide.md
+  development_workflow: ./docs/development-workflow.md
+  korean_writing: ./docs/korean-writing.md

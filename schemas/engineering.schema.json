@@ -3,7 +3,11 @@
   "$id": "https://example.com/engineering.schema.json",
   "title": "Engineering Manifest",
   "type": "object",
-  "required": ["version", "registry", "skills"],
+  "required": [
+    "version",
+    "registry",
+    "skills"
+  ],
   "additionalProperties": false,
   "properties": {
     "version": {
@@ -11,11 +15,16 @@
     },
     "registry": {
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
         "type": {
-          "enum": ["local", "git"]
+          "enum": [
+            "local",
+            "git"
+          ]
         },
         "path": {
           "type": "string"
@@ -41,6 +50,39 @@
       "additionalProperties": {
         "type": "string",
         "minLength": 1
+      }
+    },
+    "agents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "minLength": 1,
+          "default": "codex",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+        },
+        "profile": {
+          "enum": [
+            "low",
+            "middle",
+            "high"
+          ],
+          "default": "middle"
+        },
+        "namespace": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,31}$",
+          "default": "bakeflow"
+        },
+        "policy": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_policy": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     }
   }

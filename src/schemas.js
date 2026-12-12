@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { agentDeclarationSchema } from './agent-policy.js';
 
 export const skillMetadataSchema = z.object({
   name: z.string().min(1),
@@ -23,4 +24,5 @@ export const engineeringManifestSchema = z.object({
   }),
   skills: z.record(z.string(), z.string()),
   context: z.record(z.string(), z.string()).optional().default({}),
+  agents: agentDeclarationSchema.optional(),
 });

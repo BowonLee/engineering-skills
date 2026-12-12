@@ -1,5 +1,7 @@
 # Engineering Skills & Agent Context System
 
+상태: 초기 설계·확장 제안과 구현 이력. **현재 CLI 0.1.8의 책임·제약은 [현재 아키텍처](docs/architecture/README.md), 실행 계약은 [CLI 명세](docs/specs/cli.md)를 기준으로 읽습니다.** 아래 lockfile·Git registry·extension·interview·OMC/OMX 예시는 미구현 제안입니다.
+
 ## 1. 문서 목적
 
 이 문서는 여러 개발 프로젝트에서 공통으로 재사용할 수 있는 **AI Agent용 Engineering Skill 관리 체계**를 설계하고 구현하기 위한 초기 아키텍처 문서이다.
@@ -37,9 +39,10 @@
 ```text
 npx @bakerleebb/bakeflow setup all
         ↓
-engineering.yaml 생성 또는 사용
+누락된 문서 12개 설치 (기존 파일 보존)
         ↓
-.engineering/registry/skills 에 기본 Skill 복사
+engineering.yaml 없으면 생성 + 기본 registry 복사
+기존 manifest가 있으면 선언한 registry 사용
         ↓
 .engineering/cache 에 선언된 Skill 동기화
         ↓
@@ -189,65 +192,27 @@ Effective Agent Context
 
 # 4. Repository 구성
 
-초기에는 하나의 Git Repository에서 Skill과 CLI를 함께 관리하는 것을 권장한다.
+현재는 한 저장소에서 CLI, 원본 스킬, 설치용 문서를 관리한다.
 
 ```text
 engineering-skills/
-│
-├── README.md
-│
-├── skills/
-│   ├── feature-design/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   ├── architecture-design/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   ├── adr-authoring/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   ├── system-diagram/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   ├── implementation-guidelines/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   └── code-review/
-│       ├── skill.yaml
-│       └── SKILL.md
-│
-│   ├── documentation-consistency/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   ├── architecture-drift-review/
-│   │   ├── skill.yaml
-│   │   └── SKILL.md
-│   │
-│   └── spec-to-implementation-review/
-│       ├── skill.yaml
-│       └── SKILL.md
-│
-├── src/
-│   ├── cli.js
-│   ├── setup.js
-│   ├── cache.js
-│   ├── prepare.js
-│   ├── claude.js
-│   ├── doctor.js
-│   └── discover.js
-│
-└── schemas/
-    ├── engineering.schema.json
-    └── skill.schema.json
+├── package.json / package-lock.json
+├── engineering.yaml
+├── skills/                 기본 스킬 10개 (각 SKILL.md, skill.yaml)
+├── src/                    CLI, setup, cache, prepare, claude, doctor,
+│                           discover, manifest, schemas, paths
+├── test/eng.test.js        CLI·설치·배포 회귀 검사
+├── schemas/                편집기용 JSON Schema 2개
+├── docs/
+│   ├── blueprints/         설치용 목차·가이드·템플릿 원본
+│   ├── architecture/       현재 구현 책임과 제약
+│   ├── specs/              CLI 동작·검증 대응
+│   ├── USAGE.ko.md         사용법
+│   └── verification.md     소스·실행 근거와 확인 한계
+└── .github/workflows/      테스트와 버전 변경 기반 npm 배포
 ```
 
-`standards`, `templates`, 원격 registry, lockfile은 이후 확장 지점이다. 현재 MVP는 npm으로 배포되는 CLI와 패키지 내 `skills/`를 프로젝트 로컬 registry로 복사하는 방식을 사용한다.
+문서 양식은 이미 `docs/blueprints/templates`에서 배포한다. 원격 registry와 `engineering.lock`은 미구현이다. 새 프로젝트의 기본 registry는 복사본이며 기존 프로젝트는 manifest의 다른 local registry도 사용할 수 있다.
 
 ---
 
@@ -684,7 +649,7 @@ cli/
 
 CLI / Resolver의 구현 언어는 이 설계에서 고정하지 않는다. 핵심은 명령 인터페이스와 Manifest, Resolver, Cache, Adapter 간의 책임 분리이며, 실제 구현 언어는 운영 환경과 배포 방식에 따라 선택한다.
 
-초기 MVP에서는 하나의 Adapter만 구현한다.
+초기 계획에서는 하나의 Adapter로 시작하려 했다. 현재 0.1.8은 `src/prepare.js`의 Codex와 `src/claude.js`의 Claude Code 두 어댑터를 구현한다. 위 `cli/commands`, `adapters/omc`, `adapters/omx` 트리는 확장 제안이며 현재 디렉터리가 아니다.
 
 실제 사용하는 Agent 환경을 먼저 지원하고 이후 확장한다.
 
@@ -2699,7 +2664,9 @@ Existing Architecture 확인
 
 ---
 
-# 55. MVP 구현 범위
+# 55. MVP 구현 범위 (초기 계획)
+
+이 절은 착수 시점의 범위다. 현재는 setup, doctor, 읽기 전용 discovery, Codex·Claude 두 어댑터가 구현되어 있다.
 
 처음부터 전체 플랫폼을 만들지 않는다.
 
@@ -2759,7 +2726,9 @@ Skill 사용 통계
 
 ---
 
-# 56. 향후 확장
+# 56. 향후 확장 (과거 로드맵)
+
+아래 버전별 일정은 초기 제안이며 현재 출시 계획이 아니다. 특히 doctor는 이미 CLI 0.1.8에 포함되므로 미구현으로 분류하지 않는다.
 
 실제 사용성이 검증된 이후 다음 순서로 확장한다.
 

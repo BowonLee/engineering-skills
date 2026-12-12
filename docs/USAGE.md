@@ -55,15 +55,17 @@ npx --yes @bakerleebb/bakeflow setup --codex
 This command:
 
 - creates `engineering.yaml` if it does not already exist
-- copies the bundled skill registry into `.engineering/registry`
+- copies the bundled skill registry into `.engineering/registry` only when creating a missing manifest
 - uses `.engineering/cache` as the project-local cache
-- installs `docs/README.md`, `docs/document-guide.md`, and reusable Markdown templates under `docs/templates/`
+- installs `docs/README.md`, `docs/document-guide.md`, `docs/development-workflow.md`, `docs/korean-writing.md`, and eight Markdown templates under `docs/templates/`
 - preserves existing files at these paths and preserves existing manifests, including when setup is run again
-- the guide defines `docs/core/` and `docs/feature/`. Apply it after inspecting the adopted project to document its actual behavior and create only the needed directories
 - runs `bakeflow sync`
 - runs `bakeflow prepare codex --install-skills`
 - runs `bakeflow doctor`
 - updates `.gitignore` with generated/cache paths
+- when installing Codex skills, adds a workflow directive to `AGENTS.md` if `docs/development-workflow.md` exists
+
+Setup does not inspect application behavior or rewrite existing project documentation. The agent must compare the code and existing documents, then apply the installed guides. `core/` and `feature/` are suggested organization options, not folders that setup creates automatically.
 
 For Claude Code:
 
@@ -84,15 +86,16 @@ npm view @bakerleebb/bakeflow version
 npx --yes @bakerleebb/bakeflow --help
 ```
 
-This checkout currently keeps the CLI package at `0.1.8` and the bundled skills at `0.1.1`. Until published, `npx --yes @bakerleebb/bakeflow ...` uses the npm package, not unpublished local checkout changes.
+CLI `0.1.8` with bundled skills `0.1.1` was published on 2026-11-29. Pin `@bakerleebb/bakeflow@0.1.8` to reproduce it. Unversioned npx uses the npm package, not local checkout edits.
 
-The generated project files are:
+A fresh `setup all` with the default cache location creates the following adapter files. The registry is copied only when the manifest is absent; Codex-only or Claude-only setup creates only its selected adapter context:
 
 ```text
 .engineering/
 ├── cache/
 ├── generated/
 │   ├── context.md
+│   ├── claude-context.md
 │   └── skills/
 └── registry/
     └── skills/
@@ -168,11 +171,13 @@ Check the setup:
 npm run bakeflow -- doctor
 ```
 
-Expected healthy doctor result:
+For this repository with ten skills, Codex installation, and eight context entries, the 2026-11-29 result is:
 
 ```text
-Results: 14 passed, 0 warnings, 0 failed
+Results: 51 passed, 0 warnings, 0 failed
 ```
+
+The count depends on the manifest and installed adapter artifacts; it is not a fixed success threshold. The CLI exits nonzero for failures, but warnings alone still exit zero. Doctor checks configuration and file presence, not document meaning or complete installed-skill integrity.
 
 Run tests:
 
@@ -303,7 +308,7 @@ For completion reports, separate implementation, documentation, and validation. 
 
 `bakeflow setup` preserves an existing `engineering.yaml` and project-local `.engineering/registry`; rerunning setup does not upgrade copied skill source or discard project-specific changes.
 
-To test this checkout's local bundled skills from another project before npm publication:
+To test unpublished edits in this checkout from another project:
 
 1. Review any project-local edits under `.engineering/registry/skills`.
 2. Point that project's `engineering.yaml` at the real checkout root.
@@ -419,3 +424,18 @@ Not yet implemented:
 - interactive `bakeflow init --configure`
 - `bakeflow apply`
 - adapters for OMC and OMX
+
+## Use the installed npm package as the registry
+
+For projects without customized skill source, run `npm install --save-dev --save-exact @bakerleebb/bakeflow@0.1.8`, point `registry.path` at `./node_modules/@bakerleebb/bakeflow`, and pin the selected skills to `0.1.1`. Run `npx bakeflow setup codex` or `npx bakeflow setup all`. Reproduce the setup with `npm ci` followed by that setup command. An old `.engineering/registry` directory is not deleted, but is unused when the manifest points elsewhere. Keep customized skills in a single maintained registry instead of discarding them.
+
+## Repeated commands and failure behavior
+
+- `sync` replaces the selected cache directories after checking source names and versions. Both adapter installation commands replace the selected installed skill directories. Do not edit those copies as the source of truth.
+- Removing a skill from the manifest does not remove its old cache or installed directory. Generated indexes list the current selection; stale directories can remain.
+- Existing documentation, including previously installed guide/template files, is not overwritten by setup.
+- Setup installs docs, creates a default manifest only if absent, updates ignore rules, parses/validates the manifest, syncs, prepares adapters, then runs doctor. It does not roll back earlier writes after a later failure.
+- `ENGINEERING_HOME` changes the cache location only. Generated contexts and adapter copies stay inside the target project. Without `--project`, CLI commands use the working directory and do not search parent directories.
+- Doctor accepts either adapter context, and treats an entirely absent `.codex/skills` directory as an optional installation rather than a failure. It does not compare cache/installed contents or installed versions, resolve generated link targets, fully inspect Claude installations, validate document meaning, or prove skill invocation. Verify those separately; see the [documentation verification record](verification.md).
+
+If the manifest is missing but `.engineering/registry/skills` already exists, default setup replaces that directory with bundled skills before creating the manifest. Preserve customized source and restore its manifest before running setup. `AGENTS.md` and `.claude/CLAUDE.md` are not added to `.gitignore` by setup; only cache, copied registry, generated contexts, and adapter skill directories are ignored.

@@ -46,19 +46,21 @@ npx --yes @bakerleebb/bakeflow setup all
 이 명령은 다음을 자동 처리합니다.
 
 - `engineering.yaml`이 없으면 생성
-- `.engineering/registry`에 기본 스킬 복사
+- manifest가 없을 때만 `.engineering/registry`에 기본 스킬 복사
 - `.engineering/cache`를 프로젝트 로컬 캐시로 사용
-- `docs/README.md`, `docs/document-guide.md`, `docs/templates/` 아래에 재사용할 Markdown 양식 설치
+- `docs/README.md`, `docs/document-guide.md`, `docs/development-workflow.md`, `docs/korean-writing.md`와 `docs/templates/`의 양식 8개 설치
 - 기존 프로젝트에서 setup을 다시 실행해도 같은 경로의 문서 및 기존 매니페스트 보존
-- 작성 가이드에 따라 소스와 기존 문서를 확인한 뒤 실제 공통 책임과 기능에 맞춰 `docs/core/`, `docs/feature/` 등 필요한 영역 구성
 - 스킬 동기화
 - Codex 또는 Claude Code용 산출물 생성
 - `bakeflow doctor` 실행
 - `.gitignore`에 생성물/캐시 경로 추가
+- Codex 설치 시 개발 절차 문서가 있으면 `AGENTS.md`에 참조 지침 추가
 
-기존 `engineering.yaml`이 있으면 `setup`은 그 manifest와 프로젝트 로컬 registry를 그대로 사용합니다. 이미 복사된 프로젝트 스킬을 새 기본 스킬로 자동 교체하지 않습니다.
+`setup`은 애플리케이션 코드를 분석하거나 기존 프로젝트 문서를 갱신하지 않습니다. 에이전트가 별도로 실제 코드와 문서를 대조해야 합니다. `core/`·`feature/`는 필요한 경우 채택하는 문서 구조이며 자동 생성하지 않습니다.
 
-현재 로컬 체크아웃은 CLI 패키지 `0.1.8`, 기본 스킬 `0.1.1`을 선언합니다. 이 변경이 npm에 배포되기 전에는 `npx --yes @bakerleebb/bakeflow ...`가 로컬 체크아웃의 스킬이 아니라 배포된 패키지를 사용합니다.
+기존 `engineering.yaml`이 있으면 `setup`은 그 manifest에 지정된 registry를 그대로 사용합니다. 이미 복사된 프로젝트 스킬을 새 기본 스킬로 자동 교체하지 않습니다.
+
+CLI `0.1.8`과 기본 스킬 `0.1.1`은 2026-11-29 npm에 배포했습니다. 같은 버전을 재현하려면 `@bakerleebb/bakeflow@0.1.8`로 지정합니다. 버전을 생략한 npx 명령도 로컬 수정본이 아닌 npm 배포본을 사용합니다.
 
 ## 생성 파일
 
@@ -203,3 +205,29 @@ npm run pack:check
 - lockfile
 - 스킬 의존성 해석
 - OMC/OMX adapter
+
+## npm 설치본을 스킬 원본으로 사용하기
+
+프로젝트 전용으로 수정한 스킬이 없다면 npm 잠금 파일로 원본 버전을 고정할 수 있습니다.
+
+```sh
+npm install --save-dev --save-exact @bakerleebb/bakeflow@0.1.8
+```
+
+기존 manifest의 `registry.path`를 `./node_modules/@bakerleebb/bakeflow`로 바꾸고, 선택 스킬의 버전을 `0.1.1`로 맞춥니다. 이후 `npx bakeflow setup codex` 또는 `npx bakeflow setup all`을 실행합니다. 새 환경에서는 `npm ci` 후 같은 setup을 실행합니다. 기존 `.engineering/registry`는 자동 삭제되지 않지만, manifest가 가리키지 않으면 사용하지 않습니다. 맞춤 스킬이 있으면 단일 registry에 필요한 스킬을 함께 유지하고 내용을 먼저 병합해야 합니다.
+
+## 재실행과 오류 처리
+
+- `sync`는 이름·버전을 검사한 뒤 선택 스킬의 캐시 디렉터리를 교체합니다. `prepare codex --install-skills`와 `prepare claude`도 선택 스킬 설치 디렉터리를 교체합니다. 설치본 직접 편집은 다음 실행 때 사라질 수 있습니다.
+- manifest에서 제거한 스킬의 오래된 캐시·설치 디렉터리는 자동 정리하지 않습니다. 생성 인덱스의 선택 목록과 남아 있는 디렉터리를 구분합니다.
+- 기존 `docs/` 문서는 보존합니다. 가이드·템플릿의 새 배포 내용도 같은 경로에 파일이 있으면 자동 덮어쓰지 않습니다.
+- `setup`은 문서 설치 → manifest가 없으면 기본 manifest 생성 → ignore 갱신 → manifest 파싱·검증 → sync → prepare → doctor 순으로 진행합니다. 실패 전 생성한 파일을 되돌리는 트랜잭션은 없습니다.
+- `ENGINEERING_HOME`은 캐시 위치만 바꿉니다. 생성 인덱스와 어댑터 설치 파일은 대상 프로젝트 안에 남습니다. CLI에서 `--project`를 생략하면 현재 작업 디렉터리가 루트이며 상위 프로젝트를 자동 검색하지 않습니다.
+
+## doctor가 보장하는 범위
+
+`doctor`는 manifest, registry의 스킬 metadata, 캐시 존재, generated 링크의 종류, Codex `SKILL.md` 존재, context 경로 존재를 확인합니다. 현재 저장소는 2026-11-29 기준 `51 passed, 0 warnings, 0 failed`이며, 개수는 선택 스킬과 context 수에 따라 달라집니다. 실패가 있으면 종료 코드 1, 경고만 있으면 종료 코드 0입니다.
+
+Codex·Claude 인덱스 중 하나만 있어도 generated context 검사는 통과하고 `.codex/skills` 전체가 없으면 선택 설치가 없는 것으로 통과합니다. 캐시·설치본의 본문이나 버전 일치, symlink 대상의 유효성, Claude 설치본 전체, 문서 내용의 정확성, 스킬 실제 실행 여부는 검사하지 않습니다. `doctor` 통과만으로 문서 정합성이나 스킬 배포 무결성을 주장하지 마세요. 이 작업의 별도 검증 근거는 [문서 정합성 검증](verification.md)에 있습니다.
+
+manifest가 없는데 `.engineering/registry/skills`가 남아 있으면 기본 setup은 그 디렉터리를 내장 스킬로 교체합니다. 맞춤 원본을 보존하고 기존 manifest를 복구한 뒤 실행해야 합니다. `AGENTS.md`와 `.claude/CLAUDE.md`는 setup이 추가하는 ignore 대상이 아닙니다. 공통 생성 파일 예시의 registry는 새 manifest 생성 때만 생기며 캐시 위치는 `ENGINEERING_HOME`에 따라 달라집니다.

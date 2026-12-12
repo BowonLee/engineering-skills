@@ -103,6 +103,9 @@ async function writeDefaultManifest(projectRoot) {
 export async function setupProject(projectRoot, options = {}) {
   const codex = options.codex ?? true;
   const claude = options.claude ?? false;
+  if (options.installAgentPolicy && !codex) {
+    throw new Error('--install-agent-policy requires the codex setup target');
+  }
 
   const documentation = await installDocumentation(projectRoot);
   const bootstrap = await writeDefaultManifest(projectRoot);
@@ -115,7 +118,7 @@ export async function setupProject(projectRoot, options = {}) {
 
   const manifest = await readManifest(projectRoot);
   const synced = await syncSkills(projectRoot, manifest, { env });
-  const prepared = codex ? await prepareCodex(projectRoot, manifest, { env, installSkills: true }) : null;
+  const prepared = codex ? await prepareCodex(projectRoot, manifest, { env, installSkills: true, installAgentPolicy: options.installAgentPolicy }) : null;
   const preparedClaude = claude ? await prepareClaude(projectRoot, manifest, { env }) : null;
   const doctor = await runDoctor(projectRoot, { env });
 
@@ -147,6 +150,8 @@ export function formatSetup(result) {
   lines.push('');
   if (result.prepared) {
     lines.push(`prepared codex context: ${result.prepared.contextPath}`);
+    if (result.prepared.agentPolicy) lines.push(`agent policy: ${result.prepared.agentPolicy.status} (runtime unverified)`);
+    if (result.prepared.agentPolicy?.diagnosticWarning) lines.push(result.prepared.agentPolicy.diagnosticWarning);
     lines.push(`installed codex skills: ${result.prepared.installedSkills.map((skill) => `${skill.name}@${skill.version}`).join(', ')}`);
   }
   if (result.preparedClaude) {

@@ -1,0 +1,86 @@
+schemaVersion: 1
+profiles:
+  low: {maxChildConcurrency: 1, additionalReviewRounds: 0}
+  middle: {maxChildConcurrency: 3, additionalReviewRounds: 1}
+  high: {maxChildConcurrency: 6, additionalReviewRounds: 2}
+functions:
+  exploration.symbol_lookup:
+    description: Locate symbols and map relationships within the repository.
+    guidance: Trace the assigned symbols and return file references, callers, and relevant constraints.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: economy, preset: lean}
+      middle: {binding: economy, preset: standard}
+      high: {binding: general, preset: standard}
+  analysis.root_cause:
+    description: Diagnose the root cause of a reported failure.
+    guidance: Identify the failing path and distinguish observed evidence from hypotheses.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: standard}
+      middle: {binding: general, preset: thorough}
+      high: {binding: deep, preset: thorough}
+  design.tradeoff:
+    description: Evaluate design tradeoffs for a scoped change.
+    guidance: Compare the relevant approaches against project constraints and identify the implementation and verification implications.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: thorough}
+      middle: {binding: deep, preset: thorough}
+      high: {binding: deep, preset: extended}
+  implementation.routine_change:
+    description: Implement a bounded change using established project patterns.
+    guidance: Follow existing conventions and verify the changed path through its normal entry point.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: economy, preset: standard}
+      middle: {binding: general, preset: standard}
+      high: {binding: general, preset: thorough}
+  implementation.complex_logic:
+    description: Implement complex changes across explicit ownership boundaries.
+    guidance: Account for invariants, failure paths, and supported existing inputs in the assigned change.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: thorough}
+      middle: {binding: deep, preset: thorough}
+      high: {binding: deep, preset: extended}
+  testing.scenario_authoring:
+    description: Design or implement focused verification scenarios.
+    guidance: Cover the required positive, negative, and regression cases and report exact inputs and observed outcomes.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: standard}
+      middle: {binding: general, preset: thorough}
+      high: {binding: deep, preset: thorough}
+  review.general:
+    description: Independently review the assigned change and its verification evidence.
+    guidance: Check requirements, correctness, and tests. Report actionable findings and an explicit disposition.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: thorough}
+      middle: {binding: general, preset: thorough}
+      high: {binding: deep, preset: thorough}
+  review.high_risk:
+    description: Independently review changes with material failure or regression risk.
+    guidance: Examine critical failure paths and missing controls. Report actionable findings and an explicit disposition.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: general, preset: thorough}
+      middle: {binding: deep, preset: thorough}
+      high: {binding: deep, preset: extended}
+  visual.ui_validation:
+    description: Validate the assigned interface against its visual requirements.
+    guidance: Inspect relevant screenshots or rendered states and attach evidence of visible mismatches.
+    requiredCapabilities: [text, image]
+    profiles:
+      low: {binding: visual, preset: standard}
+      middle: {binding: visual, preset: thorough}
+      high: {binding: visual, preset: extended}
+  documentation.structured_edit:
+    description: Make a scoped documentation change grounded in verified behavior.
+    guidance: Preserve existing terminology and reconcile modified instructions with their source and references.
+    requiredCapabilities: [text]
+    profiles:
+      low: {binding: economy, preset: standard}
+      middle: {binding: general, preset: standard}
+      high: {binding: general, preset: thorough}

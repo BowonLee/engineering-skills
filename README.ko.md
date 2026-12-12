@@ -44,7 +44,7 @@ npm view @bakerleebb/bakeflow version
 npx --yes @bakerleebb/bakeflow --help
 ```
 
-현재 로컬 체크아웃은 CLI 패키지 `0.1.8`, 기본 스킬 `0.1.1`을 선언합니다. 이 변경이 npm에 배포되기 전에는 `npx --yes @bakerleebb/bakeflow ...`가 로컬 체크아웃의 스킬이 아니라 배포된 패키지를 사용합니다.
+CLI `0.1.8`과 기본 스킬 `0.1.1`은 2026-11-29 npm에 배포했습니다. 같은 버전을 재현하려면 `npx --yes @bakerleebb/bakeflow@0.1.8 setup --codex`를 사용합니다. 버전을 생략한 npx 명령은 npm 배포본을 사용하며 로컬 체크아웃의 수정 내용을 읽지 않습니다. [배포 기록](docs/NPM-RELEASE.ko.md)을 참고하세요.
 
 ## 생성되는 파일
 
@@ -64,7 +64,7 @@ Claude Code 설정은 다음을 만듭니다.
 .claude/skills/
 ```
 
-`setup` 명령은 기본적으로 `.engineering/cache`와 `.engineering/registry`를 프로젝트 내부에 만들고, 필요한 ignore 항목을 `.gitignore`에 추가합니다.
+`setup`은 manifest가 없을 때만 `.engineering/registry`에 기본 스킬을 복사합니다. 기존 manifest가 있으면 지정된 registry를 사용합니다. 캐시는 기본 `.engineering/cache`이며 `ENGINEERING_HOME`으로 바꿀 수 있습니다. 문서 4종과 템플릿 8종을 없는 경로에만 설치하고 `.gitignore`에 생성물 경로를 추가합니다. 실제 프로젝트 문서의 내용 대조·갱신은 에이전트가 별도로 수행해야 합니다.
 
 ## 기본 스킬
 
@@ -95,7 +95,7 @@ Bakeflow의 기본 스킬은 특정 언어나 프레임워크가 아니라 대�
 
 이 구조는 공통 원칙을 유지하면서도 프로젝트별 차이를 억지로 지우지 않기 위한 것입니다.
 
-기존 프로젝트에서 `bakeflow setup`을 다시 실행하면 현재 `engineering.yaml`과 `.engineering/registry`를 재사용합니다. 이미 복사된 프로젝트 로컬 스킬을 새 기본 스킬로 자동 교체하지 않습니다. 로컬 체크아웃의 스킬을 적용하려면 프로젝트의 `engineering.yaml`에서 `registry.path`를 실제 체크아웃 루트로 지정하고 필요한 스킬을 `0.1.1`로 고정한 뒤 `bakeflow sync`와 `bakeflow prepare codex --install-skills` 또는 `bakeflow prepare claude`를 실행하세요. manifest는 하나의 registry root만 가리키므로, 프로젝트 고유 스킬이 이 체크아웃에 없다면 기존 프로젝트 registry를 유지하고 필요한 공유 스킬 폴더와 `skill.yaml` metadata만 병합하세요.
+기존 프로젝트에서 `bakeflow setup`을 다시 실행하면 현재 `engineering.yaml`에 지정된 registry를 재사용합니다. 이미 복사된 프로젝트 로컬 스킬을 새 기본 스킬로 자동 교체하지 않습니다. 로컬 체크아웃의 스킬을 적용하려면 프로젝트의 `engineering.yaml`에서 `registry.path`를 실제 체크아웃 루트로 지정하고 필요한 스킬을 `0.1.1`로 고정한 뒤 `bakeflow sync`와 `bakeflow prepare codex --install-skills` 또는 `bakeflow prepare claude`를 실행하세요. manifest는 하나의 registry root만 가리키므로, 프로젝트 고유 스킬이 이 체크아웃에 없다면 기존 프로젝트 registry를 유지하고 필요한 공유 스킬 폴더와 `skill.yaml` metadata만 병합하세요.
 
 ## 주요 명령
 
@@ -118,6 +118,7 @@ npm 패키지에는 다음이 포함됩니다.
 - 스키마: `schemas/`
 - 영어 문서: `README.md`, `docs/README.md`, `docs/USAGE.md`
 - 한글 문서: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
+- 설치용 문서 원본: `docs/blueprints/`의 목차·가이드 4종과 템플릿 8종. 기존 대상 문서는 보존
 - 설계 문서: `engineering-skills-architecture.md`
 
 ## 개발

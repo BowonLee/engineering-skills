@@ -37,7 +37,7 @@ npm view @bakerleebb/bakeflow version
 npx --yes @bakerleebb/bakeflow --help
 ```
 
-The current local checkout declares CLI package `0.1.8` and bundled skills `0.1.1`. Until those local changes are published, `npx --yes @bakerleebb/bakeflow ...` uses the published package, not this checkout's unpublished skill files.
+CLI `0.1.8`, containing bundled skills `0.1.1`, was published on 2026-11-29. To reproduce this release, use `npx --yes @bakerleebb/bakeflow@0.1.8 setup --codex`. An unversioned npx command resolves the published package; it does not use edits in this checkout. See the [release record](docs/NPM-RELEASE.ko.md).
 
 ## Current Scope
 
@@ -155,7 +155,7 @@ Bakeflow's bundled skills target engineering concerns that appear across many pr
 
 ## Project Evolution Model
 
-Adopting projects receive a project-local registry under `.engineering/registry/skills`. Treat it as a starting point:
+When `engineering.yaml` is absent, setup copies the bundled skills to `.engineering/registry/skills`. With an existing manifest it uses the declared registry, which can also point at an installed npm package or a checkout. Treat copied skills as a starting point:
 
 1. Apply the bundled common skills.
 2. Start at the installed `docs/README.md` and use `docs/document-guide.md` to document shared procedures and product features.
@@ -236,6 +236,7 @@ The npm package includes:
 - JSON schemas under `schemas/`
 - English documentation: `README.md`, `docs/README.md`, `docs/USAGE.md`
 - Korean documentation: `README.ko.md`, `docs/README.ko.md`, `docs/USAGE.ko.md`, `docs/SKILLS.ko.md`
+- Documentation blueprints under `docs/blueprints/`: four guide/index files and eight templates, installed only when the destination is missing
 - architecture note: `engineering-skills-architecture.md`
 
 Use another project root:
@@ -257,11 +258,11 @@ npm run bakeflow -- --project /path/to/project doctor
 .engineering/generated/
 ├── context.md
 └── skills/
-    ├── code-review -> .engineering/cache/code-review/0.1.1
-    └── implementation-guidelines -> .engineering/cache/implementation-guidelines/0.1.1
+    ├── code-review -> ../../cache/code-review/0.1.1
+    └── implementation-guidelines -> ../../cache/implementation-guidelines/0.1.1
 ```
 
-Generated files are ignored by Git. Agents should read `.engineering/generated/context.md` first, then open only the relevant skill and project context files for the current task.
+Setup adds cache, copied registry, generated context and adapter skill directories to `.gitignore`; it does not ignore `AGENTS.md` or `.claude/CLAUDE.md`. Standalone prepare does not update ignore rules. Agents should read `.engineering/generated/context.md` first, then open only the relevant skill and project context files for the current task.
 
 `bakeflow prepare claude` creates:
 

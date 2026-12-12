@@ -12,9 +12,9 @@ import { formatSetup, setupProject } from './setup.js';
 function usage() {
   return `Usage:
   bakeflow sync
-  bakeflow setup [codex|claude|all] [--codex] [--claude]
+  bakeflow setup [codex|claude|all] [--codex] [--claude] [--install-agent-policy]
   bakeflow init --discover
-  bakeflow prepare codex [--install-skills]
+  bakeflow prepare codex [--install-skills] [--install-agent-policy]
   bakeflow prepare claude
   bakeflow doctor
 
@@ -66,6 +66,9 @@ async function main() {
   }
 
   const [command, target] = positionals;
+  if (flags.has('--install-agent-policy') && !(command === 'setup' || (command === 'prepare' && target === 'codex'))) {
+    throw new Error('--install-agent-policy requires setup codex or prepare codex');
+  }
 
   if (command === 'setup') {
     const knownTargets = new Set(['codex', 'claude', 'all']);
@@ -78,6 +81,7 @@ async function main() {
       codex: wantsCodex || (!target && !wantsClaude),
       claude: wantsClaude,
       env,
+      installAgentPolicy: flags.has('--install-agent-policy'),
     });
     console.log(formatSetup(result));
     if (result.doctor.checks.some((check) => check.status === 'fail')) {
@@ -114,9 +118,11 @@ async function main() {
   }
 
   if (command === 'prepare' && target === 'codex') {
-    const result = await prepareCodex(projectRoot, manifest, { env, installSkills: flags.has('--install-skills') });
+    const result = await prepareCodex(projectRoot, manifest, { env, installSkills: flags.has('--install-skills'), installAgentPolicy: flags.has('--install-agent-policy') });
     console.log(`prepared codex context: ${result.contextPath}`);
     console.log(`linked skills: ${result.activeSkills.map((skill) => `${skill.name}@${skill.version}`).join(', ')}`);
+    if (result.agentPolicy) console.log(`agent policy: ${result.agentPolicy.status} (runtime unverified)`);
+    if (result.agentPolicy?.diagnosticWarning) console.warn(result.agentPolicy.diagnosticWarning);
     if (result.installedSkills.length > 0) {
       console.log(`installed codex skills: ${result.installedSkills.map((skill) => `${skill.name}@${skill.version}`).join(', ')}`);
     }

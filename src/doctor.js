@@ -3,6 +3,8 @@ import path from 'node:path';
 import { skillCachePath } from './cache.js';
 import { generatedRoot, resolveProjectPath } from './paths.js';
 import { readManifest, readSkillMetadata } from './manifest.js';
+import { checkAgentPolicy } from './agent-policy-output.js';
+import { inspectAgentPolicyInstallation } from './agent-policy-install.js';
 
 async function pathExists(filePath) {
   try {
@@ -149,19 +151,23 @@ export async function runDoctor(projectRoot, options = {}) {
   const checks = [];
   const { manifest, check } = await checkManifest(projectRoot);
   checks.push(check);
-  if (!manifest) return { checks };
+  if (!manifest) {
+    checks.push(...await inspectAgentPolicyInstallation(projectRoot, undefined));
+    return { checks };
+  }
 
   checks.push(...(await checkDeclaredSkills(projectRoot, manifest)));
   checks.push(...(await checkCache(manifest, options.env)));
   checks.push(...(await checkGenerated(projectRoot, manifest)));
   checks.push(...(await checkCodexInstalledSkills(projectRoot, manifest)));
   checks.push(...(await checkContext(projectRoot, manifest)));
+  checks.push(...(await checkAgentPolicy(projectRoot, manifest.agents)));
 
   return { checks };
 }
 
 export function formatDoctor(result) {
-  const statusLabel = { pass: 'OK', warn: '!!', fail: 'XX' };
+  const statusLabel = { pass: 'OK', warn: '!!', fail: 'XX', info: 'INFO' };
   const lines = ['Bakeflow Doctor', ''];
   for (const check of result.checks) {
     lines.push(`[${statusLabel[check.status]}] ${check.name}: ${check.message}`);

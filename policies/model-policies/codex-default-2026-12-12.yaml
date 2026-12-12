@@ -1,0 +1,75 @@
+schemaVersion: 1
+revision: codex-default-2026-12-12
+checkedAt: '2026-12-12T06:24:00Z'
+sources:
+  codex-app-catalog:
+    reference: Codex App native model catalog and local Codex model cache
+    checkedAt: '2026-12-12T06:14:08.927185Z'
+    notes: Model IDs, reasoning values, and input modalities from the local catalog cache (client 0.173.0). The native Codex App tool also lists these model and effort combinations. CLI and App role execution, account access, and comparable pricing or usage remain unverified.
+  codex-cli-schema:
+    reference: https://github.com/openai/codex/blob/be6e8eac029b183056b7e4402879f15d2c85f61b/codex-rs/core/config.schema.json
+    checkedAt: '2026-12-12T06:16:00Z'
+    notes: Pinned rust-v0.147.0 config syntax. Local codex --version was 0.147.0. The syntax and version checks are not role or model execution evidence.
+  codex-app-docs:
+    reference: https://learn.chatgpt.com/docs/agent-configuration/subagents
+    checkedAt: '2026-12-12T06:16:00Z'
+    notes: Documents project role discovery and effort inheritance. App build compatibility is unverified.
+  cli-account-probe:
+    reference: Local read-only Codex CLI 0.147.0 exec probe on the signed-in ChatGPT account
+    checkedAt: '2026-12-12T06:24:00Z'
+    notes: The CLI rejected gpt-6.2-sol with high reasoning as model_not_found/model_not_in_accessible_catalog before any role was invoked. This records unavailability for that account and CLI probe. Native App children ran the same model, and execution of Bakeflow-generated roles remains unverified on App.
+targets:
+  - {runtime: codex, surface: cli, versionRange: '0.147.0', source: codex-cli-schema}
+  - {runtime: codex, surface: app, versionRange: unverified, source: codex-app-docs}
+catalog:
+  economy:
+    provider: openai
+    model: gpt-5.6-luna
+    capabilities: [text, image]
+    nativeOptions:
+      reasoningEffort: {type: string, values: [low, medium, high, xhigh, max]}
+    availability: {status: unverified, source: codex-app-catalog}
+    cost: {status: unknown, source: codex-app-catalog}
+  general:
+    provider: openai
+    model: gpt-6.2-sol
+    capabilities: [text, image]
+    nativeOptions:
+      reasoningEffort: {type: string, values: [low, medium, high, xhigh, max, ultra]}
+    availability: {status: unverified, source: codex-app-catalog}
+    cost: {status: unknown, source: codex-app-catalog}
+  deep:
+    provider: openai
+    model: gpt-6.2-astra
+    capabilities: [text, image]
+    nativeOptions:
+      reasoningEffort: {type: string, values: [low, medium, high, xhigh, max, ultra]}
+    availability: {status: unverified, source: codex-app-catalog}
+    cost: {status: unknown, source: codex-app-catalog}
+  visual:
+    provider: openai
+    model: gpt-6.1-terra
+    capabilities: [text, image]
+    nativeOptions:
+      reasoningEffort: {type: string, values: [low, medium, high, xhigh, max, ultra]}
+    availability: {status: unverified, source: codex-app-catalog}
+    cost: {status: unknown, source: codex-app-catalog}
+bindings:
+  economy: {catalogRef: economy}
+  general: {catalogRef: general}
+  deep: {catalogRef: deep}
+  visual: {catalogRef: visual}
+presets:
+  economy:
+    lean: {provider: openai, runtime: codex, options: {reasoningEffort: low}}
+    standard: {provider: openai, runtime: codex, options: {reasoningEffort: medium}}
+  general:
+    standard: {provider: openai, runtime: codex, options: {reasoningEffort: medium}}
+    thorough: {provider: openai, runtime: codex, options: {reasoningEffort: high}}
+  deep:
+    thorough: {provider: openai, runtime: codex, options: {reasoningEffort: high}}
+    extended: {provider: openai, runtime: codex, options: {reasoningEffort: xhigh}}
+  visual:
+    standard: {provider: openai, runtime: codex, options: {reasoningEffort: medium}}
+    thorough: {provider: openai, runtime: codex, options: {reasoningEffort: high}}
+    extended: {provider: openai, runtime: codex, options: {reasoningEffort: xhigh}}

@@ -23,7 +23,7 @@ OIDC 인증을 사용하므로 `NPM_TOKEN` GitHub secret은 필요하지 않다.
 
 ## 버전 배포
 
-1. 원하는 버전을 명시해서 `npm version 0.1.8 --no-git-tag-version`처럼 실행한다.
+1. 원하는 버전을 명시해서 `npm version 0.1.9 --no-git-tag-version`처럼 실행한다.
 2. `package.json`과 `package-lock.json`을 배포할 코드와 함께 커밋한다.
 3. 해당 변경을 `main`에 push하거나 PR을 병합한다.
 4. GitHub Actions에서 `Publish npm package` 실행 결과를 확인한다.
@@ -42,3 +42,13 @@ OIDC 인증을 사용하므로 `NPM_TOKEN` GitHub secret은 필요하지 않다.
 - 실패한 실행은 원인을 해결한 뒤 GitHub Actions에서 다시 실행할 수 있다.
 - 배포 브랜치를 바꾸려면 `publish.yml`의 `on.push.branches`를 수정한다.
 - 기본 npm 태그는 `latest`이다. 사전 배포 버전용 별도 태그 정책은 포함하지 않는다.
+
+## 0.1.8 최초 자동 배포 기록
+
+2026-11-29 커밋 `28bc96d`의 버전 변경으로 [배포 실행](https://github.com/BowonLee/engineering-skills/actions/runs/46240957411)이 성공했습니다. 테스트 21개, 패키지 검사, OIDC 서명과 npm 게시를 통과했습니다. npm이 비동기 처리를 마친 후 `latest=0.1.8`을 확인하고 tarball 61개 파일을 당시 로컬 릴리스와 대조했습니다. Trusted Publisher 상태도 `Valid`로 확인했습니다. 이 기록은 이후 로컬 문서 수정본까지 npm에 반영됐다는 의미가 아닙니다.
+
+게시 명령 성공 직후에는 npm의 비동기 처리 때문에 버전 조회가 잠시 404를 반환할 수 있습니다. Actions 로그와 레지스트리 공개 여부를 각각 확인합니다. 이미 성공한 버전을 다시 올리거나 같은 버전으로 수정 파일을 덮어쓸 수는 없습니다.
+
+## 0.1.9 릴리스 범위
+
+서브에이전트 비용 프로필의 정적 설정 생성·명시적 설치·복구·doctor와 프로젝트 문서 정리를 포함합니다. 모델 정책은 교체 가능한 YAML 스냅샷이며 실시간 실행기나 비용 계측 엔진이 아닙니다. 자동 검증 결과와 CLI/App 미완료 항목은 [비용 프로필 검증 기록](verification/agent-cost-profiles.md), 재개 방법은 [추가 검증 계획](verification/agent-cost-profiles-followup.md)에 유지합니다. 릴리스가 CP-07 실환경 검증 완료를 의미하지 않습니다.

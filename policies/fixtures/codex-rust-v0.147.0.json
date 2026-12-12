@@ -1,0 +1,8 @@
+{
+  "revision": "rust-v0.147.0",
+  "commit": "be6e8eac029b183056b7e4402879f15d2c85f61b",
+  "roleFields": ["name", "description", "model", "model_reasoning_effort", "developer_instructions"],
+  "concurrencyConfigKey": "agents.max_concurrent_threads_per_session",
+  "exampleLaunchArgs": ["-c", "agents.max_concurrent_threads_per_session=3"],
+  "exampleConfigSnippet": "[agents]\nmax_concurrent_threads_per_session = 3\n"
+}

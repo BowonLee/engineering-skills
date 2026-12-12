@@ -3,6 +3,8 @@ import path from 'node:path';
 import { generatedRoot, resolveProjectPath } from './paths.js';
 import { readSkillMetadata } from './manifest.js';
 import { skillCachePath } from './cache.js';
+import { buildAgentPolicy } from './codex-agent-policy.js';
+import { prepareAgentPolicy } from './agent-policy-output.js';
 
 async function ensureSymlink(target, linkPath) {
   await fs.rm(linkPath, { recursive: true, force: true });
@@ -39,6 +41,7 @@ function formatContextSection(projectRoot, context) {
 }
 
 export async function prepareCodex(projectRoot, manifest, options = {}) {
+  const desiredAgentPolicy = await buildAgentPolicy(projectRoot, manifest.agents);
   const root = generatedRoot(projectRoot);
   const skillsRoot = path.join(root, 'skills');
   const installedSkillsRoot = path.join(projectRoot, '.codex', 'skills');
@@ -106,5 +109,6 @@ export async function prepareCodex(projectRoot, manifest, options = {}) {
   const contextPath = path.join(root, 'context.md');
   await fs.writeFile(contextPath, contextMd, 'utf8');
 
-  return { contextPath, skillsRoot, activeSkills, installedSkills };
+  const agentPolicy = await prepareAgentPolicy(projectRoot, desiredAgentPolicy, options);
+  return { contextPath, skillsRoot, activeSkills, installedSkills, agentPolicy };
 }
