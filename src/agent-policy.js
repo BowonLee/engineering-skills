@@ -21,6 +21,7 @@ const functionKeySchema = z.string().regex(/^[a-z][a-z0-9_-]{0,31}\.[a-z][a-z0-9
 export const agentDeclarationSchema = z.strictObject({
   runtime: policyIdentifierSchema.default('codex'),
   model_policy: policyTextSchema.optional(),
+  mode: z.enum(['native', 'external']).default('native'),
   profile: profileSchema.default('middle'),
   namespace: namespaceSchema.default('bakeflow'),
   policy: policyTextSchema.optional(),
@@ -142,6 +143,7 @@ export async function resolveAgentPolicy(projectRoot, agents) {
     runtime,
     namespace,
     profile,
+    ...(declaration.mode === 'external' ? { mode: 'external' } : {}),
     workShape: merged.profiles[profile],
     profiles: merged.profiles,
     invariant: sharedInvariant,

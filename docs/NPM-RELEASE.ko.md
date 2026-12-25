@@ -56,3 +56,7 @@ OIDC 인증을 사용하므로 `NPM_TOKEN` GitHub secret은 필요하지 않다.
 ## 0.1.10 릴리스 범위
 
 Codex·Claude의 공통 설계 참조 생성, adapter별 source snapshot과 stale/diverged 진단, 사용자 지침을 보존하는 진입 블록, 작업 인계 양식을 포함합니다. [검증 기록](verification/shared-context.md)에 정적 검증 결과와 런타임 준수 미검증 범위를 구분합니다.
+
+## 0.1.11 릴리스 범위
+
+Codex의 `agents.mode`에 기본값 `native`와 외부 리더용 `external`을 지원합니다. [구성 모드 검증 기록](verification/agent-coordination.md)에 설치 전환과 복구 결과를 기록했습니다. 외부 Team 자동 감지와 직접 실행은 포함하지 않습니다.

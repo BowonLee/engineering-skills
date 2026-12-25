@@ -15,6 +15,7 @@ Bakeflow는 역할·작업 정책과 모델 정책을 결합해 Codex 설정 파
 ```yaml
 agents:
   runtime: codex
+  mode: native  # 외부 팀이 작업을 배분하면 external
   profile: middle
   namespace: bakeflow
   # policy: ./engineering-agents.yaml
@@ -30,6 +31,15 @@ bakeflow prepare codex --install-agent-policy
 첫 명령은 `.engineering/generated/codex/agent-policy/`에 설정 초안을 생성합니다. 마지막 명령이 명시적으로 설치를 허용하며, 프로젝트의 `.codex/agents/`와 `AGENTS.md` 관리 블록에만 역할과 지침을 설치합니다. `--install-skills`만으로 역할 설치를 허용하지 않습니다. `bakeflow setup codex --install-agent-policy`도 같은 설치 옵션을 지원합니다.
 
 `model_policy`를 생략하면 패키지에 포함된 `policies/model-policies/codex-default-2026-12-12.yaml`을 사용합니다. 프로젝트 파일을 지정하면 해당 스냅샷으로 완전히 교체합니다. `policy`와 `model_policy`는 프로젝트 내부의 일반 파일이어야 합니다. 절대 경로, 상위 디렉터리 이동, 프로젝트 밖을 가리키는 심볼릭 링크는 허용하지 않습니다.
+
+## 에이전트 구성 권한
+
+- `native`(기본값)에서는 Codex 주 에이전트가 역할을 배정하고 위 표의 스레드 상한과 리뷰 절차를 적용합니다.
+- `external`에서는 OMX Team처럼 외부 리더가 워커를 구성하는 환경을 전제로 합니다. 기능별 모델과 추론 강도, 병렬 수와 추가 리뷰 횟수는 팀 전체에 한 번 적용할 권고입니다. 워커마다 별도 팀을 만들거나 리뷰를 반복하지 않습니다. 동일 변경에 대한 독립 검토 증거를 재사용하고 부족한 검증은 리더에게 보고합니다. 필수 테스트, 독립 리뷰와 상향 승인 조건은 유지합니다.
+
+`agents.mode`를 바꾸고 위 설치 명령을 다시 실행하세요. 일반 생성만으로는 설치된 지침이 전환되지 않습니다. `external` 설치는 관리 블록에 권고를 기록하고 이전에 Bakeflow가 설치한 변경 없는 역할을 정리합니다. 생성된 CLI 인자는 빈 배열이고 App 설정 조각에는 설명만 남습니다. 이전에 수동으로 적용한 상한은 유지되므로 별도로 확인하세요. `role-inventory.json`은 설치 전 검사 목록으로, 전환 중 제거한 역할도 포함할 수 있습니다.
+
+외부 도구에 인자를 전달하거나 실제 배정을 확인하지 않습니다. 고정 모델과 권고가 다르면 호스트 설정을 유지하고 승인·검증 충돌을 보고합니다. 자동 감지(`auto`)와 OMX·OMC 전용 어댑터는 지원하지 않습니다. [계획](plans/agent-coordination.md) · [검증 기록](verification/agent-coordination.md)
 
 ## 모델 교체
 
@@ -47,7 +57,7 @@ bakeflow prepare codex --install-agent-policy
 
 ## 실제 Codex 적용
 
-CLI용 `launch-args.json`과 App용 `config-snippet.toml`, `app-instructions.md`를 생성하지만 자동 실행하거나 사용자 `.codex/config.toml`을 수정하지 않습니다. App에서는 생성한 `[agents]` 상한을 신뢰된 프로젝트 설정에 검토·통합한 뒤 새 채팅을 시작해야 합니다.
+`native`에서는 CLI용 `launch-args.json`과 App용 `config-snippet.toml`, `app-instructions.md`를 생성하지만 자동 실행하거나 사용자 `.codex/config.toml`을 수정하지 않습니다. App에서는 생성한 `[agents]` 상한을 신뢰된 프로젝트 설정에 검토·통합한 뒤 새 채팅을 시작해야 합니다.
 
 `doctor`는 입력, 생성물, 설치 해시, 중단 상태를 정적으로 검사합니다. 설정 생성 성공은 실제 모델 지원·역할 로드·동시성 제한의 증거가 아닙니다. CLI와 App 각각의 양성·음성 대조 및 독립 검토는 [실환경 QA 양식](templates/agent-policy-qa.md)에 기록합니다. 프로필 1/3/6마다 N개의 자식이 열린 상태에서 N+1번째 생성 결과를 관찰합니다. 관찰하지 못한 항목은 미검증으로 남깁니다.
 

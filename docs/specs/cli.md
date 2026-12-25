@@ -1,6 +1,6 @@
 # CLI 동작과 검증 대응
 
-기준: CLI 0.1.10의 `src/`, `test/eng.test.js`, `test/shared-context*.test.js`. 아래는 현재 구현 계약이며 초기 설계의 확장 요구를 구현 완료로 간주하지 않습니다.
+기준: CLI 0.1.11의 `src/`, `test/eng.test.js`, `test/shared-context*.test.js`. 아래는 현재 구현 계약이며 초기 설계의 확장 요구를 구현 완료로 간주하지 않습니다.
 
 | ID | 입력·상태 | 결과 | 코드·기존 검증 |
 | --- | --- | --- | --- |

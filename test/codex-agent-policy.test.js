@@ -143,3 +143,54 @@ test('inventory publication preserves hardlinked protected files and rejects a s
   await assert.rejects(prepareCodex(root, manifest, { installAgentPolicy: true }), /symlink/);
   assert.equal(await fs.readFile(path.join(root, '.engineering/agent-policy-install.json'), 'utf8'), state);
 });
+
+test('AC-1/2 mode defaults to native and external supplies advice without native controls', async (t) => {
+  const { root, manifest } = await fixture(t);
+  const output = agentPolicyOutputRoot(root);
+  const read = (file) => fs.readFile(path.join(output, file), 'utf8');
+  await prepareCodex(root, manifest);
+  const before = await read('effective-policy.json');
+  manifest.agents.mode = 'native';
+  await prepareCodex(root, manifest);
+  assert.equal(await read('effective-policy.json'), before);
+  manifest.agents.mode = 'auto';
+  await fs.writeFile(path.join(root, 'engineering.yaml'), YAML.stringify(manifest));
+  await assert.rejects(readManifest(root));
+  manifest.agents.mode = 'external';
+  await prepareCodex(root, manifest);
+  const policy = JSON.parse(await read('effective-policy.json'));
+  assert.equal(policy.mode, 'external');
+  assert.deepEqual(policy.functions, JSON.parse(before).functions);
+  assert.deepEqual(await fs.readdir(path.join(output, 'agents')), []);
+  assert.deepEqual(JSON.parse(await read('launch-args.json')), []);
+  assert.doesNotMatch(await read('config-snippet.toml'), /\[agents\]/);
+  assert.doesNotMatch(await read('app-instructions.md'), /Activate|open 3/);
+  const leader = await read('leader-instructions.md');
+  assert.match(leader, /independent review/);
+  assert.match(leader, /explicit user approval/);
+  assert.match(leader, /team-wide.*3.*1/);
+  assert.match(leader, /Reuse/);
+  assert.doesNotMatch(leader, /Delegate bounded|Primary agent coordination/);
+});
+
+test('AC-3 external block survives reinstall and switches both ways without owning host roles', async (t) => {
+  const { root, manifest } = await fixture(t);
+  const install = async (mode) => {
+    manifest.agents.mode = mode;
+    await fs.writeFile(path.join(root, 'engineering.yaml'), YAML.stringify(manifest));
+    await prepareCodex(root, manifest, { installAgentPolicy: true });
+    assert.deepEqual((await runDoctor(root)).checks.filter(x => x.status === 'fail'), []);
+  };
+  await install('external');
+  assert.equal(await exists(path.join(root, '.codex/agents')), false);
+  await install('native');
+  const roles = path.join(root, '.codex/agents');
+  assert.equal((await fs.readdir(roles)).length, 10);
+  const host = 'name = "executor"\ndescription = "host"\ndeveloper_instructions = "keep"\n';
+  await fs.writeFile(path.join(roles, 'executor.toml'), host);
+  await install('external');
+  await install('external');
+  assert.deepEqual(await fs.readdir(roles), ['executor.toml']);
+  assert.equal(await fs.readFile(path.join(roles, 'executor.toml'), 'utf8'), host);
+  assert.match(await fs.readFile(path.join(root, 'AGENTS.md'), 'utf8'), /External coordination/);
+});

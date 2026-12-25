@@ -65,6 +65,26 @@ function renderChild(key, fn, invariant) {
   return `${Object.entries(fields).map(([key, value]) => `${key} = ${tomlString(value)}`).join('\n')}\n`;
 }
 
+function renderExternal(policy) {
+  const { maxChildConcurrency, additionalReviewRounds } = policy.workShape;
+  return [
+    '## External coordination',
+    '',
+    'The external leader alone manages team size, delegation, worker lifecycle and review assignments. Workers return evidence to that leader. Do not start another team or spawn children to apply this policy.',
+    'The external leader applies the shared verification requirements once across the team. Workers must not independently request another review.',
+    'Reuse existing independent review evidence for the same change when it meets the requirements. Report gaps to the leader.',
+    `Profile ${policy.profile} team-wide recommendations: up to ${maxChildConcurrency} workers, ${additionalReviewRounds} additional review rounds. Do not multiply these per worker.`,
+    'Keep host role settings intact. Treat fixed model differences as constraints. Report conflicts and mark unconfirmed assignments unverified. Never bypass approval or required checks.',
+    '',
+    policy.invariant,
+    '',
+    '### Model recommendations by function',
+    ...Object.entries(policy.functions).map(([key, { assignment }]) =>
+      `- ${key}: ${assignment.model} / ${assignment.nativeOptions.reasoningEffort}`),
+    '',
+  ].join('\n');
+}
+
 function renderLeader(policy) {
   const { maxChildConcurrency, additionalReviewRounds } = policy.workShape;
   const release = maxChildConcurrency === 1 ? [
@@ -112,12 +132,14 @@ export async function buildAgentPolicy(projectRoot, agents) {
   validateTarget(resolved);
   const { policyDigest: resolvedPolicyDigest, ...policy } = resolved;
   const { namespace, profile, runtime, modelPolicyDigest } = policy;
+  const external = policy.mode === 'external';
   const effective = { ...policy, adapter: compatibility, resolvedPolicyDigest };
   const digest = policyDigest(effective);
   const metadata = {
     schemaVersion: 1,
     namespace,
     profile,
+    mode: policy.mode ?? 'native',
     runtime,
     policyDigest: digest,
     modelPolicyDigest,
@@ -134,18 +156,18 @@ export async function buildAgentPolicy(projectRoot, agents) {
     },
   };
   const maxChildren = policy.workShape.maxChildConcurrency;
-  const leaderInstructions = renderLeader(policy);
-  const roles = Object.fromEntries(Object.entries(policy.functions).map(([key, fn]) => [
+  const leaderInstructions = external ? renderExternal(policy) : renderLeader(policy);
+  const roles = external ? {} : Object.fromEntries(Object.entries(policy.functions).map(([key, fn]) => [
     fn.roleId, renderChild(key, fn, policy.invariant),
   ]));
   const files = {
     'effective-policy.json': policyJson(effective),
     'metadata.json': policyJson(metadata),
     'leader-instructions.md': leaderInstructions,
-    'app-instructions.md': renderAppInstructions(maxChildren),
-    'config-snippet.toml': `[agents]\n${concurrencyKey} = ${maxChildren}\n`,
-    'launch-args.json': policyJson(['-c', `agents.${concurrencyKey}=${maxChildren}`]),
+    'app-instructions.md': external ? 'Use the external leader instructions. Check any previously applied native limits.\n' : renderAppInstructions(maxChildren),
+    'config-snippet.toml': external ? '# External coordination owns concurrency.\n' : `[agents]\n${concurrencyKey} = ${maxChildren}\n`,
+    'launch-args.json': policyJson(external ? [] : ['-c', `agents.${concurrencyKey}=${maxChildren}`]),
     ...Object.fromEntries(Object.entries(roles).map(([role, content]) => [`agents/${role}.toml`, content])),
   };
-  return { files, roles, leaderInstructions, namespace, policyDigest: digest, modelPolicyDigest, metadata };
+  return { mode: metadata.mode, files, roles, leaderInstructions, namespace, policyDigest: digest, modelPolicyDigest, metadata };
 }

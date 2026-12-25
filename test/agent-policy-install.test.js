@@ -425,3 +425,22 @@ test('invalid disabled ownership state cannot smuggle mutable installation paths
   await assert.rejects(reconcileAgentPolicy(root, null), /invalid disabled tombstone/);
   assert.deepEqual(await tree(root), baseline);
 });
+
+test('AC-3 interrupted mode switches restore the previous roles and managed block', async (t) => {
+  const root = await fixture(t);
+  const external = { ...desired('bakeflow', 2, []), mode: 'external' };
+  await reconcileAgentPolicy(root, external);
+  for (const next of [desired(), external]) {
+    const before = await tree(root);
+    await assert.rejects(reconcileAgentPolicy(root, next, {
+      onCheckpoint(point) {
+        if (point === 'after-role') throw new Error('interrupted mode switch');
+      },
+    }), /interrupted mode switch/);
+    assert.deepEqual(await tree(root), before);
+    await reconcileAgentPolicy(root, next);
+  }
+  await reconcileAgentPolicy(root, null);
+  assert.equal((await state(root)).status, 'disabled');
+  await assert.rejects(read(root, 'AGENTS.md'), { code: 'ENOENT' });
+});

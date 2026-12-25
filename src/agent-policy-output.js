@@ -70,7 +70,7 @@ export async function prepareAgentPolicy(projectRoot, desired, options = {}) {
     }
     const installed = await reconcileAgentPolicy(root, desired, options.agentPolicyInstallOptions);
     if (desired && installed.inventory) {
-      const report = { ...installed.inventory, policyDigest: desired.policyDigest, modelPolicyDigest: desired.modelPolicyDigest };
+      const report = { ...installed.inventory, phase: 'preflight', policyDigest: desired.policyDigest, modelPolicyDigest: desired.modelPolicyDigest };
       try {
         await writeAtomically(inventoryPath, `${JSON.stringify(report, null, 2)}\n`);
       } catch (error) {

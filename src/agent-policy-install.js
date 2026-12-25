@@ -116,11 +116,13 @@ function verifyState(state, name) {
     }
     return state;
   }
-  const fields = [...commonFields, 'namespace', 'policyDigest', 'modelPolicyDigest', 'installedPaths', 'managedBlock'];
+  const fields = [...commonFields, 'mode', 'namespace', 'policyDigest', 'modelPolicyDigest', 'installedPaths', 'managedBlock'];
   if (state.status !== 'installed' || Object.keys(state).some((key) => !fields.includes(key)) ||
       !matchesPattern(state.namespace, namespacePattern) ||
       !matchesPattern(state.policyDigest, digestPattern) || !matchesPattern(state.modelPolicyDigest, digestPattern) ||
-      !plainObject(state.installedPaths) || !Object.keys(state.installedPaths).length ||
+      !plainObject(state.installedPaths) || (state.mode === 'external'
+        ? Object.keys(state.installedPaths).length !== 0
+        : state.mode !== undefined || !Object.keys(state.installedPaths).length) ||
       !plainObject(state.managedBlock) || state.managedBlock.version !== 1 ||
       !matchesPattern(state.managedBlock.sha256, digestPattern) ||
       typeof state.managedBlock.leadingNewline !== 'boolean' || typeof state.managedBlock.createdFile !== 'boolean' ||
@@ -173,7 +175,8 @@ function checkBlock(file, state) {
 function desiredRoles(desired) {
   if (!desired) return new Map();
   if (!matchesPattern(desired.namespace, namespacePattern) || !plainObject(desired.roles) ||
-      !Object.keys(desired.roles).length || !matchesPattern(desired.policyDigest, digestPattern) ||
+      (desired.mode === 'external' ? Object.keys(desired.roles).length !== 0 : !Object.keys(desired.roles).length) ||
+      !matchesPattern(desired.policyDigest, digestPattern) ||
       !matchesPattern(desired.modelPolicyDigest, digestPattern) || typeof desired.leaderInstructions !== 'string') {
     throw new Error('Invalid Codex agent policy installation input');
   }
@@ -305,6 +308,7 @@ async function preflight(root, desired, transactionId) {
     transactionId,
     ...(desired ? {
       status: 'installed',
+      ...(desired.mode === 'external' ? { mode: 'external' } : {}),
       namespace: desired.namespace,
       policyDigest: desired.policyDigest,
       modelPolicyDigest: desired.modelPolicyDigest,
@@ -321,7 +325,7 @@ async function preflight(root, desired, transactionId) {
 
   changes.push(makeEntry(STATE, stateFile, jsonBytes(next), 0o600));
   const directories = [];
-  if (desired && !hasRoles) {
+  if (desiredFiles.size && !hasRoles) {
     if (!await checkedDirectory(root, '.codex')) directories.push('.codex');
     directories.push(ROLES);
   }
@@ -363,7 +367,8 @@ function validateJournal(journal) {
 
   const allowedDirectories = [[], [ROLES], ['.codex', ROLES]];
   if (!allowedDirectories.some((entry) => isDeepStrictEqual(entry, journal.directories)) ||
-      (journal.directories.length > 0 && (prior?.status === 'installed' || next.status !== 'installed'))) {
+      (journal.directories.length > 0 && ((prior?.status === 'installed' && prior.mode !== 'external') ||
+        next.status !== 'installed' || next.mode === 'external'))) {
     throw fail(JOURNAL, 'invalid transaction directories');
   }
 
